@@ -93,3 +93,14 @@ All steps ran with owner approval for each. Private logs: `~/nord/denniz-display
 - Known-good image restored: `7.3.3-oneplus-denniz`, `recovery` matches `f3cadbc6…`, `denniz-lkfb` running.
 
 Next (run 3): enable the DSI interrupts on the adoption path (TE_RDY for vblank), and disable or clear LK's overlay layer at takeover.
+
+## Run 3 plan (prepared 2026-12-31, offline)
+
+Changes on top of run 2 (branch `denniz-7.3-display`):
+
+- `008e9a60` enables v2's normal DSI interrupt set once (command mode: TE_RDY + buffer underrun + input-unfinished) on the adoption path of `mtk_output_dsi_enable()`. Probe clears `DSI_INTEN`, and adoption skips the full init that would set it. TE_RDY drives the DRM vblank, so this should end the `vblank wait timed out` loop and the 1 Hz update rate. It logs `adopted link: enabling DSI interrupts`.
+- `da55462c` clears LK's logo/fastboot overlay buffer (`0x79206000`, 4320 x 2400 bytes, inside the framebuffer reservation) once at panel probe, as `denniz-lkfb` does on every known-good boot, so the still-enabled OVL0 layer 1 is transparent. It's a memory write only, controlled by the module parameter `clear_lk_logo`. Why v2's own `mtk_crtc_all_layer_off()` didn't switch that layer off (OVL0 `SRC_CON` read `0x102` after takeover) is unresolved.
+
+Image: `recovery-run3.img`, SHA-256 `deb876e0418a2fb206a5a579d392e98bd76c45ea3975efd25c5368abf0d1d68e` (same ramdisk, DTB/DTBO and `mkbootimg` arguments; verifier passes; reserved memory unchanged; modules on the phone still match).
+
+Steps: as run 2 (console only). Watch for: no `vblank wait timed out`, the DSI interrupt count rising at about 60/s while frames are being sent (TE), no LK overlay on screen, the `/dev/tty1` test lines appearing, and no underrun messages (`MTK_DRM_OPT_DSI_UNDERRUN_AEE` is on). If underrun or IRQ messages flood the log, go to step 6.
