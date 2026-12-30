@@ -25,3 +25,15 @@ The phone runs the test kernel `7.3.3-denniz-disp` (`recovery-run3b.img`) from d
 - Guard limits apply (SoC 60 °C, battery 42 °C). Stop earlier on anything unexpected.
 - Phosh fails to start or the picture is wrong: `sudo denniz-ui stop`, collect `journalctl -t denniz-ui` and `dmesg`, no retries with changes on the phone.
 - Lost SSH: `ROLLBACK.md`, Case 1.
+
+## Result, 2026-12-31
+
+All steps ran with owner approval for each.
+
+- r9 built by the owner (`3170c0b6…`, signed `pmos@local-6b352c7a`), installed: only `oneplus-denniz-mobile 0.1-r8 -> 0.1-r9`; the installed scripts match the reviewed ones.
+- `/etc/denniz/mobile.conf`: `USABLE_HEIGHT=2400` (backup `/etc/denniz/mobile.conf.r9-backup` with 1680).
+- `denniz-touch probe` on the test kernel: PASS. FT3518 ID `54 52` read 6 times without errors, 0 interrupts in 3 s untouched, `usable_height` 2400, axes 0–1079 x 0–2399. The probe's review line (`mt6360-led: Failed to locate of_node` at 1.66 s) is unrelated to touch.
+- `denniz-ui start`: `renderer gpu on /dev/dri/card1 (native, 2400 rows)`, compositor up, `denniz-guard` active. **Owner: Phosh is on screen, touch works and lands where it should, animations look smooth.**
+- Health: DSI TE 59/s; 0 frames/s while the screen is idle (command mode only sends changed frames); no vblank timeouts, underruns, oops or Phosh warnings; CPU 38.7–40.8 °C, battery 30 °C, 26 min uptime.
+
+Phone state after the test: test kernel `7.3.3-denniz-disp` in `recovery`, mobile r9, full-height touch, Phosh running with the guard. Still a test build (AGENTS.md): don't leave it unattended.
