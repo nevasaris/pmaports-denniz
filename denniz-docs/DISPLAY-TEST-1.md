@@ -104,3 +104,11 @@ Changes on top of run 2 (branch `denniz-7.3-display`):
 Image: `recovery-run3.img`, SHA-256 `deb876e0418a2fb206a5a579d392e98bd76c45ea3975efd25c5368abf0d1d68e` (same ramdisk, DTB/DTBO and `mkbootimg` arguments; verifier passes; reserved memory unchanged; modules on the phone still match).
 
 Steps: as run 2 (console only). Watch for: no `vblank wait timed out`, the DSI interrupt count rising at about 60/s while frames are being sent (TE), no LK overlay on screen, the `/dev/tty1` test lines appearing, and no underrun messages (`MTK_DRM_OPT_DSI_UNDERRUN_AEE` is on). If underrun or IRQ messages flood the log, go to step 6.
+
+### Run 3 plan, revised after review (GPT-6.3 Astra)
+
+- `0a8cb7e7` narrows `008e9a60`: clear stale TE, frame-done and underrun status, then enable **only** TE_RDY with a masked CPU write. The underrun path can dump registers and keep scheduling recovery every 200 ms with ESD recovery off. Note: the handler reads raw status, so an underrun latched while TE fires is still handled.
+- `1b997319` adds the `wmb()` before `memunmap()` in the overlay clear, as in `denniz-lkfb`.
+- Likely root cause of the overlay [GUESS, from review]: v2's first-enable config never runs on this boot path (the CRTC state has no mode yet, so `mtk_drm_crtc_first_enable()` returns early), so `mtk_crtc_all_layer_off()` never ran. The normal config then OR-ed the start bit 8 into LK's `0x2`, giving exactly the `0x102` seen. A cleaner fix later: queue `mtk_ddp_comp_layer_off()` for OVL0 layer 1 once on adoption. Run 3 keeps the proven buffer clear.
+- Image: `recovery-run3b.img`, SHA-256 `ecf6a78025e4541b8a75e597ea38f0d01081e8e1fd246eacb705f81ed2623a83` (supersedes `recovery-run3.img`; verifier passes; reserved memory unchanged).
+- Measure the DSI interrupt count over 5 s **at idle** and **while writing text**. Expected: about 60/s, no `vblank wait timed out`, text appears promptly, no underrun flood, no LK overlay.
