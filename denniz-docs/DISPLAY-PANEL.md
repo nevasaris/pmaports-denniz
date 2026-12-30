@@ -77,8 +77,23 @@ Independent read-only review by GPT-6.3 Astra; the four main claims below were c
 
 **Damaged panel:** keep scanout and DSC at the full 1080 x 2400. Black out the bottom 720 rows and limit the desktop and touch together. Don't invent a 1680-row mode.
 
+## Register snapshot (phone, read-only, 2026-12-30)
+
+Raw values: `display-regs-2026-12-30.txt`, read with `regread.py` (read-only `mmap` of `/dev/mem`, aligned 32-bit reads). The phone stayed responsive. Only blocks in LK's active pipeline with addresses known from `mt6893.dtsi` or `denniz-lkfb.c` were read; the pipe-1 OVL addresses were skipped because they are only guessed.
+
+| Block | Finding |
+| --- | --- |
+| MUTEX0 routing | MOD0 `0x261f7bf7`: OVL0, OVL0_2L, RDMA0, COLOR0, CCORR0, AAL0, GAMMA0, DITHER0, POSTMASK0 and the same for pipe 1, DSC0, DSI0, PWM0. Not routed: WDMA, RSZ, MERGE0/1 (MOD0), DSC1, DSI1, DP. MOD1 `0x3`: meaning on MT6893 unclear [GUESS: merge or DSC wrapper] |
+| OVL0_2L | Layer 0 scans out `0x78810000` (our framebuffer), 540 x 2400 |
+| OVL0 | Layer 1 scans out `0x79206000` (LK logo overlay) |
+| Addresses | OVL uses physical addresses, so the IOMMU is bypassed or identity-mapped for this path [GUESS which] |
+| RDMA0/1 | 540 x 2400 each |
+| DSC | Enabled; picture 1080 x 2400, slice 540 x 30, 80 slices per frame: matches the vendor `dsc_params` |
+| DSI0 | Command mode (`MODE_CTRL` 0), 4 lanes, non-continuous clock, 2400 lines, line width 360 (1080 compressed 3:1). `EXT_TE_EN` set, rising edge. `INTSTA` showed `CMD_DONE`, `TE_RDY` and `FRAME_DONE` |
+| TE pin | GPIO 41 in mode 1 = `DSI_TE` (hardware input to DSI). GPIO 8 is a plain GPIO input; the GPIO 8 TE interrupt in our DT is a Xiaomi leftover |
+
 ## Open questions
 
 1. FAN53870: minimal regulator driver, or leave LK's setting on and never switch it? First tests leave it untouched.
-2. Which GPIO actually carries TE (41 or 8)?
+2. Pipe-1 OVL base addresses (needed before v2 touches pipe 1) and the meaning of MUTEX MOD1 bits 0–1 on MT6893.
 3. V2 maintenance debt (for example SMI stubs): what must be cleaned up before it can stay enabled?
