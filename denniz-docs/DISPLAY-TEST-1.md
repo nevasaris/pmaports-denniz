@@ -141,3 +141,12 @@ The owner flashed `recovery-run4.img` themselves. The phone booted it (`recovery
 - **Brightness works.** 1500, 300 and 1023 were written 8 s apart. The owner saw brighter, clearly dimmer, then medium. No errors; TE 59/s.
 - **Display off/on works from the second cycle on.** The first `fb0` blank after boot turned the DRM display off (0 interrupts) but the panel core logged `Skipping unprepare of already unprepared panel`: v2 adopted LK's link without calling `drm_panel_prepare()`, so no `0x28` was sent. On the second cycle `display off (DCS 0x28)` / `display on (DCS 0x29)` were sent. **The owner saw the panel go dark and come back cleanly.**
 - Fix for the first cycle: `ad0a51b6` sets `drm_panel.prepared/enabled` at probe. Image `recovery-run5.img`, SHA-256 `98af06cbd4794b6ac7c77945d6a1ec85e9c8681a6e1d40227d1934cb3192d9da` (verifier passes; reserved memory unchanged), also copied to the laptop's `~/Downloads/nura-denniz/display-run4/`.
+
+## Result, 2026-12-31 (run 5)
+
+The owner flashed `recovery-run5.img` (`recovery` matched `98af06cb…`).
+
+- **The first display off after boot now darkens the panel.** `display off (DCS 0x28)` without a "Skipping unprepare" warning, then `display on (DCS 0x29)`. The owner confirmed dark, then a clean picture.
+- Phosh (r9) with touch: **the brightness slider works** (the owner saw it; the level was 110 afterwards), and **idle blanking darkens the panel**, with a short power-key press to wake.
+- **`phoc` crashed (SIGSEGV, core dump) about 7 s after a wake.** Symbolized with `phoc-dbg-0.59.0-r1` (build ID `6d2f36bf…` matches): `handle_drm_event` → `handle_page_flip` → `phoc_output_handle_frame` → `phoc_output_layer_surface_for_each_surface` → `wlr_surface_send_frame_done` → `wl_resource_post_event`. That is a use-after-free of a layer-shell surface's frame callback inside phoc, not a kernel fault: the page-flip event itself was normal, and v2 logged no double or stale event. [GUESS] Trigger: with the new backlight device, the brightness restored on wake shows Phosh's brightness OSD, a short-lived layer surface. Several wakes on the run 3 kernel (no backlight device) didn't crash.
+- Also seen: `gsd-power` `assertion 'max > min' failed` and a failed keyboard-backlight dim (no keyboard light on this phone).
