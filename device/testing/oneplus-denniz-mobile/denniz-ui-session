@@ -3,10 +3,15 @@
 set -u
 . "${DENNIZ_LIB:-/usr/lib/denniz/denniz-lib.sh}"
 
-card=$(display_card) || die "no simpledrm display"
+card=$(display_card) || die "no display card (simpledrm or mediatek-drm)"
 export WLR_DRM_DEVICES="$card" WLR_BACKENDS=drm,libinput
+rows=$(cut -d, -f2 "$SYS/class/graphics/fb0/virtual_size" 2>/dev/null)
 # Corner radius and camera hole. Phosh uses them on an internal (DSI) display only: kernel package r9 or newer.
-export G_RESOURCE_OVERLAYS=/mobi/phosh/gmobile/devices/display-panels=/usr/share/denniz/display-panels
+# The description is for the upper 1680 rows; skip it when the display shows another height
+# (the native driver shows all 2400 rows).
+if [ "${rows:-$USABLE_HEIGHT}" = 1680 ]; then
+	export G_RESOURCE_OVERLAYS=/mobi/phosh/gmobile/devices/display-panels=/usr/share/denniz/display-panels
+fi
 export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Phosh:GNOME MOZ_ENABLE_WAYLAND=1
 
 # The GNOME login-sound autostart matches XDG_CURRENT_DESKTOP=Phosh:GNOME and
@@ -28,7 +33,6 @@ esac
 mkdir -p "$XDG_RUNTIME_DIR/denniz"
 ini=$XDG_RUNTIME_DIR/denniz/phoc.ini
 output=$(cd "$SYS/class/drm" && ls -d "${card##*/}"-* 2>/dev/null | head -n 1)
-rows=$(cut -d, -f2 "$SYS/class/graphics/fb0/virtual_size" 2>/dev/null)
 # simpledrm reports a size guessed from 96 dpi, and the keyboard sizes its keys in millimetres.
 # The panel is 68 mm wide and 151 mm high for 2400 rows.
 cat > "$ini" <<END
@@ -41,5 +45,5 @@ phys_width = 68
 phys_height = $((${rows:-$USABLE_HEIGHT} * 151 / 2400))
 END
 
-say "renderer $RENDERER on $card"
+say "renderer $RENDERER on $card ($(display_kind "$card"), ${rows:-?} rows)"
 exec /usr/bin/phoc -S -C "$ini" -E "gnome-session --session=phosh"

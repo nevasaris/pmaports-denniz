@@ -62,15 +62,27 @@ lvts_ok() {
 	[ "$_found" = 7 ] || { echo "expected 7 LVTS controllers, found $_found"; return 1; }
 }
 
-# The DRM card of the bootloader framebuffer: the only one with a display.
+# The DRM card that drives the panel: the native mediatek_v2 driver when it is there
+# (test kernels with DRM_MEDIATEK_V2), otherwise the bootloader framebuffer (simpledrm).
 display_card() {
+	_fb=''
 	for _c in "$SYS"/class/drm/card*; do
 		case "${_c##*/}" in *-*) continue ;; esac
 		case "$(readlink -f "$_c/device/driver")" in
-			*/simple-framebuffer) echo "/dev/dri/${_c##*/}"; return ;;
+			*/mediatek-drm) echo "/dev/dri/${_c##*/}"; return ;;
+			*/simple-framebuffer) _fb="/dev/dri/${_c##*/}" ;;
 		esac
 	done
-	return 1
+	[ -n "$_fb" ] || return 1
+	echo "$_fb"
+}
+
+# simpledrm or native, for a card printed by display_card.
+display_kind() {
+	case "$(readlink -f "$SYS/class/drm/${1##*/}/device/driver")" in
+		*/simple-framebuffer) echo simpledrm ;;
+		*) echo native ;;
+	esac
 }
 
 panel_hz() {
