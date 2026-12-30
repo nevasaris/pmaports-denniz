@@ -79,3 +79,17 @@ Phosh is **not** part of run 2: `denniz-lib.sh` only accepts a `simple-framebuff
 - v2 re-routes LK's two 540 px pipes into one pipe at its first modeset (`force_no_prim_dual_pipe` kept; chopin ran this way). Possible black or garbled picture.
 - v2 core reprograms DSI and the MIPI PHY on takeover; the panel driver doesn't, but v2 itself may. [GUESS] at worst the panel shows its last frame or goes dark until the next LK boot.
 - The software reboot-to-fastboot path depends on `denniz_fastboot_handoff` loading on the test kernel; it is built for it, but untested there. The button route always works.
+
+## Result, 2026-12-31 (run 2)
+
+All steps ran with owner approval for each. Private logs: `~/nord/denniz-display-build/run2-logs/`.
+
+- `recovery-run2.img` booted (`7.3.3-denniz-disp`), SSH up in about 20 s, and the panel was adopted hands-off again.
+- **The console updates on the native driver.** Text scrolled, and the owner saw all three `DENNIZ RUN2 TEST` lines written to `/dev/tty1`. The mutex, RDMA and GCE interrupt counts kept rising.
+- MUTEX0 MOD0 stayed at LK's `0x261f7bf7`, so the MT6885 mutex data fixed the stray RSZ0/WDMA1 bits.
+- New problem: `vblank wait timed out on crtc 0` from `drm_fb_helper_damage_work`, 167 times in about 3 minutes. Each console commit waits for a vblank, which in command mode comes from the DSI TE interrupt, and the adoption path leaves `DSI_INTEN` at 0. Each warning damages the console again, so it repeats about once a second. That also caps the update rate.
+- The owner saw LK's fastboot messages on top of the console: OVL0 layer 1 still scans out LK's overlay at `0x79206000` (v2 draws on OVL0_2L, now at IOVA `0xf0100000`). `denniz-lkfb` cleared that buffer; v2 doesn't.
+- No oops; temperatures 37–39 °C.
+- Known-good image restored: `7.3.3-oneplus-denniz`, `recovery` matches `f3cadbc6…`, `denniz-lkfb` running.
+
+Next (run 3): enable the DSI interrupts on the adoption path (TE_RDY for vblank), and disable or clear LK's overlay layer at takeover.
