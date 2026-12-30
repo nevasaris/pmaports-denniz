@@ -1,0 +1,139 @@
+# LOCAL ONLY: Alpine's Mesa plus the Mali-G77, built for this handset alone (panfrost and llvmpipe).
+# Based on aports main/mesa 26.3.3-r1 at 356536ef3687. The "9999" version prefix is the pmaports
+# convention for a fork: no Alpine version sorts above it, so apk upgrade keeps this one.
+# oneplus-denniz-mobile also depends on the exact version, so "apk upgrade -a" fails instead of
+# going back to a Mesa that does not know the GPU.
+maintainer=""
+pkgname=mesa
+pkgver=999926.3.3
+_pkgver=26.3.3
+pkgrel=0
+pkgdesc="Mesa with Mali-G77 support for the OnePlus Nord 2 5G"
+url="https://www.mesa3d.org"
+arch="aarch64"
+license="MIT AND SGI-B-2.0 AND BSL-1.0"
+subpackages="
+	$pkgname-dev
+	$pkgname-dri-gallium:_gallium
+	$pkgname-egl
+	$pkgname-gl
+	$pkgname-gles
+	$pkgname-gbm
+	"
+_llvmver=23
+depends_dev="
+	libdrm-dev
+	libxdamage-dev
+	libxshmfence-dev
+	"
+makedepends="
+	$depends_dev
+	bison
+	clang$_llvmver-dev
+	elfutils-dev
+	eudev-dev
+	expat-dev
+	findutils
+	flex
+	gettext
+	glslang-dev
+	libclc-dev~$_llvmver
+	libdisplay-info-dev
+	libx11-dev
+	libxfixes-dev
+	libxml2-dev
+	libxrandr-dev
+	libxxf86vm-dev
+	llvm$_llvmver-dev
+	meson
+	py3-cparser
+	py3-mako
+	py3-packaging
+	py3-yaml
+	python3
+	spirv-llvm-translator-dev
+	wayland-dev
+	wayland-protocols
+	xorgproto
+	zlib-dev
+	zstd-dev
+	"
+source="
+	mesa-$_pkgver.tar.xz::https://archive.mesa3d.org/mesa-$_pkgver.tar.xz
+	denniz-g77.patch
+	"
+builddir="$srcdir/mesa-$_pkgver"
+options="!check"
+
+build() {
+	export CFLAGS="$CFLAGS -O2 -g0"
+	export CXXFLAGS="$CXXFLAGS -O2 -g0"
+
+	PATH="$PATH:/usr/lib/llvm$_llvmver/bin" \
+	abuild-meson \
+		-Db_ndebug=true \
+		-Db_lto=false \
+		-Dallow-kcmp=enabled \
+		-Dexpat=enabled \
+		-Dshader-cache=enabled \
+		-Dxlib-lease=enabled \
+		-Dxmlconfig=enabled \
+		-Dzstd=enabled \
+		-Dbuild-tests=false \
+		-Ddri-drivers-path=/usr/lib/dri \
+		-Dgallium-drivers=panfrost,llvmpipe,softpipe \
+		-Dvulkan-drivers= \
+		-Dplatforms=x11,wayland \
+		-Dllvm=enabled \
+		-Dshared-llvm=enabled \
+		-Dgbm=enabled \
+		-Dglx=dri \
+		-Dopengl=true \
+		-Dgles1=enabled \
+		-Dgles2=enabled \
+		-Degl=enabled \
+		-Dgallium-rusticl=false \
+		-Dgallium-va=disabled \
+		-Dvideo-codecs= \
+		. output
+	meson compile -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+egl() {
+	pkgdesc="Mesa libEGL runtime libraries (Mali-G77 build)"
+	depends="mesa=$pkgver-r$pkgrel mesa-gles=$pkgver-r$pkgrel"
+	amove usr/lib/libEGL.so*
+}
+
+gl() {
+	pkgdesc="Mesa libGL runtime libraries (Mali-G77 build)"
+	depends="mesa=$pkgver-r$pkgrel"
+	amove usr/lib/libGL.so*
+}
+
+gles() {
+	pkgdesc="Mesa libGLESv2 runtime libraries (Mali-G77 build)"
+	depends="mesa=$pkgver-r$pkgrel"
+	amove usr/lib/libGLES*.so*
+}
+
+gbm() {
+	pkgdesc="Mesa gbm library (Mali-G77 build)"
+	depends="mesa=$pkgver-r$pkgrel"
+	amove usr/lib/libgbm.so.*
+}
+
+_gallium() {
+	pkgdesc="Mesa gallium DRI drivers (Mali-G77 build)"
+	depends="mesa=$pkgver-r$pkgrel"
+	amove usr/lib/dri
+}
+
+sha512sums="
+cdf57f90f9bec7e9d6480cbce6f449652916c48ff5279cea79ebda1c0e373f5e83044c73fe54555ef36e4a5bfa37ba8864b91726e10d3005a30003c7b6b7760d  mesa-26.3.3.tar.xz
+606167a0de9f904911b288765bff6914424439edb250ca71d32b26931c214f414ac85df42e583c78347018df12ec89f2b18df88e8eed49a0a1c012ae01ed72d9  denniz-g77.patch
+"

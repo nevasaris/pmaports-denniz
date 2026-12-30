@@ -1,0 +1,14 @@
+{
+  "name": "OnePlus Nord 2 5G, upper 1680 rows",
+  "x-res": 1080,
+  "y-res": 1680,
+  "border-radius": 115,
+  "width": 68,
+  "height": 105,
+  "cutouts" : [
+    {
+      "name": "front-camera",
+      "path": "M 0,0 H 158 V 115 H 0 Z"
+    }
+  ]
+}

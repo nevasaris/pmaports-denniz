@@ -1,0 +1,9 @@
+[Unit]
+Description=Temperature guard for the mobile shell
+PartOf=denniz-ui.service
+After=denniz-ui.service
+
+[Service]
+SyslogIdentifier=denniz-guard
+ExecStart=/usr/lib/denniz/denniz-guard
+Restart=no

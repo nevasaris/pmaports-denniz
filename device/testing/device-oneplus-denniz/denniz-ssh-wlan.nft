@@ -1,0 +1,8 @@
+table inet filter {
+	chain input {
+		# Run before Nura's unrestricted 50_sshd.nft rule.
+		iifname "wlan*" tcp dport ssh accept
+		iifname "usb*" tcp dport ssh accept
+		tcp dport ssh drop
+	}
+}

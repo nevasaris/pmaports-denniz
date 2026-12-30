@@ -1,0 +1,44 @@
+#!/bin/sh
+# denniz-gpu: first supervised use of the Mali-G77.
+#   info    driver, clock and Mesa version. Renders nothing
+#   test    20 s of small frames off screen, watched every second. Needed once before the shell uses the GPU
+# Clock and voltage are left as the kernel set them.
+set -u
+. "${DENNIZ_LIB:-/usr/lib/denniz/denniz-lib.sh}"
+gpu=$SYS/bus/platform/drivers/panfrost
+
+info() {
+	node=$(ls -d "$gpu"/*.mali 2>/dev/null | head -n1)
+	[ -n "$node" ] || die "Panfrost has no device"
+	say "GPU: ${node##*/}, clock $(cat "$node/core_clk_rate" 2>/dev/null || echo unknown) Hz"
+	dmesg 2>/dev/null | grep -i 'panfrost.*\(mali-g77\|error\|fail\)' | tail -n5
+	apk list --installed 2>/dev/null | grep -E '^mesa-[0-9]'
+}
+
+case "${1:-}" in
+	info) info ;;
+	test)
+		need_root; info
+		why=$(lvts_ok) || die "$why"
+		why=$(too_hot 40 35) && die "start cool: $why"
+		show_temps
+		log=$(mktemp)
+		timeout 40 denniz-gles-test 20 > "$log" 2>&1 &
+		pid=$!
+		while kill -0 $pid 2>/dev/null; do
+			if why=$(too_hot "$MAX_SOC" "$MAX_BATTERY"); then
+				kill -9 $pid; cat "$log"; die "$why"
+			fi
+			show_temps
+			sleep 1
+		done
+		wait $pid; rc=$?
+		cat "$log"; show_temps
+		grep -q '^renderer: .*Mali-G77' "$log" || die "Mesa did not use the Mali-G77"
+		[ $rc = 0 ] || die "the test failed (status $rc). Keep the output of dmesg"
+		if dmesg | grep -qiE 'panfrost.*(fault|timeout)'; then die "Panfrost reported faults, see dmesg"; fi
+		mkdir -p "$STATE"; date -u +%FT%TZ > "$STATE/gpu-tested"
+		say "PASS: next, denniz-ui start"
+		;;
+	*) sed -n '2,5p' "$0"; exit 2 ;;
+esac

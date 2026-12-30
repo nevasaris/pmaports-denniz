@@ -1,0 +1,136 @@
+# Experimental mobile shell for this one DN2103 with a damaged lower panel. See R6-MOBILE.md.
+maintainer=""
+pkgname=oneplus-denniz-mobile
+pkgver=0.1
+pkgrel=8
+pkgdesc="Phosh on the usable part of the OnePlus Nord 2 5G panel, with supervised first tests"
+url="https://postmarketos.org"
+arch="aarch64"
+license="MIT"
+options="!check"
+# Exact version: a Mesa without the Mali-G77 must not replace this one unnoticed.
+_mesa=999926.3.3-r0
+depends="
+	device-oneplus-denniz
+	mesa=$_mesa
+	mesa-dri-gallium=$_mesa
+	mesa-egl=$_mesa
+	mesa-gbm=$_mesa
+	mesa-gl=$_mesa
+	mesa-gles=$_mesa
+
+	adwaita-icon-theme
+	bluez
+	evtest
+	gnome-session
+	i2c-tools
+	kbd
+	networkmanager-tui
+	phoc
+	phosh
+	phosh-mobile-settings
+	stevia
+	xdg-desktop-portal-gtk
+	xdg-user-dirs
+
+	alsa-ucm-conf
+	alsa-utils
+	pavucontrol
+	pipewire
+	pipewire-tools
+	postmarketos-base-ui-audio
+	postmarketos-base-ui-audio-backend-pipewire
+	wireplumber
+
+	amberol
+	firefox-esr
+	gnome-console
+	gst-plugins-good
+	mobile-config-firefox
+	mpv
+	portfolio
+	"
+makedepends="mesa-dev"
+_bin="denniz-ui denniz-touch denniz-gpu denniz-usb"
+_lib="denniz-guard denniz-ui-prepare denniz-ui-session"
+_units="denniz-ui.service denniz-guard.service denniz-touch.service"
+source="
+	$_bin
+	$_lib
+	$_units
+	denniz-lib.sh
+	denniz-gles-test.c
+	mobile.conf
+	logind.conf
+	oneplus-denniz-panel.json
+	90_oneplus-denniz-mobile.gschema.override
+	mt6893_mt6359_denniz.conf
+	denniz-HiFi.conf
+	denniz-Speaker.conf
+	denniz-sound.conf
+	"
+builddir="$srcdir"
+
+build() {
+	${CC:-gcc} $CFLAGS $LDFLAGS -Wall -Wextra -o denniz-gles-test denniz-gles-test.c -lEGL -lGLESv2
+}
+
+package() {
+	local i
+	for i in $_bin denniz-gles-test; do
+		install -Dm755 "$i" "$pkgdir/usr/bin/$i"
+	done
+	for i in $_lib; do
+		install -Dm755 "$i" "$pkgdir/usr/lib/denniz/$i"
+	done
+	install -Dm644 denniz-lib.sh "$pkgdir/usr/lib/denniz/denniz-lib.sh"
+	for i in $_units; do
+		install -Dm644 "$i" "$pkgdir/usr/lib/systemd/system/$i"
+	done
+	install -Dm644 mobile.conf "$pkgdir/etc/denniz/mobile.conf"
+	install -Dm644 logind.conf "$pkgdir/usr/lib/systemd/logind.conf.d/$pkgname.conf"
+	install -Dm644 oneplus-denniz-panel.json "$pkgdir/usr/share/denniz/display-panels/oneplus,denniz.json"
+	install -Dm644 90_oneplus-denniz-mobile.gschema.override \
+		-t "$pkgdir/usr/share/glib-2.0/schemas/"
+
+	# UCM: card driver short name is mt6893_mt6359_d; long name is mt6893_mt6359_denniz.
+	install -Dm644 mt6893_mt6359_denniz.conf \
+		"$pkgdir/usr/share/alsa/ucm2/conf.d/mt6893_mt6359_d/mt6893_mt6359_denniz.conf"
+	install -Dm644 denniz-HiFi.conf \
+		"$pkgdir/usr/share/alsa/ucm2/OnePlus/Denniz/HiFi.conf"
+	install -Dm644 denniz-Speaker.conf \
+		"$pkgdir/usr/share/alsa/ucm2/OnePlus/Denniz/Speaker.conf"
+	install -Dm644 denniz-sound.conf \
+		"$pkgdir/usr/share/wireplumber/wireplumber.conf.d/90-denniz-sound.conf"
+
+	# Touch loads only after its supervised test. The shell itself is not enabled: "denniz-ui enable".
+	mkdir -p "$pkgdir/usr/lib/systemd/system/multi-user.target.wants" "$pkgdir/etc/systemd/system" \
+		"$pkgdir/var/lib/denniz"
+	ln -s ../denniz-touch.service "$pkgdir/usr/lib/systemd/system/multi-user.target.wants/"
+	for i in sleep suspend hibernate hybrid-sleep suspend-then-hibernate; do
+		ln -s /dev/null "$pkgdir/etc/systemd/system/$i.target"
+	done
+}
+
+sha512sums="
+2e9e49a6f635aa7b1c5970d6c3d3e4112321fd72c6b0db4a5a03869016ce35afd5f6748d10b56e9c83371816a70a2d7226bde4045535851be48e6a7f83b690f4  denniz-ui
+06438307883c8b74b83db7066628cc1f6c61596da656f2bd23cd922fc4e5ba5177bd1fd96ec052b83c7c189b0b2e6521e377a7d79bdfd617e4d001776d19c593  denniz-touch
+5883543a459c8fc2175667451929f5b1412d7a5209af1fc6e782f861d9a551bd22bea5415b61503e277c9b504c780757912fb20b442098f4d71b5734d150cb59  denniz-gpu
+dee3fa02e864ef0d247c14bc12470a44bfd1787db94ed054f9e5c764f5f3dbe438fb1d0aea6cca5765232edd3af3fd048c9ee1f0fee5fb86abe12a2bc866d352  denniz-usb
+7cab93015703299bf922ee76e1df33b448c688eb485dbfa7ec15512b8bb69b3069366a60866a1700b28bbb8ee25d52fbf7de8ec85bd2226d5de866aefa7b134c  denniz-guard
+0de0dc8e9034bda9a9d41fa2b321b04d32b73dba8bbf5bb5d22a3c34fe9a27faf3a6bfbc52da9bb8ac6e0e431f676c36044f4c27d153dda0e94918c808ce01f7  denniz-ui-prepare
+af3f6245ec816c49a0c63abeb024af240316b71b8c4ec0f019868ffed5c1440ae703486a4fc8cdf3f40776e873439e458f3d983753304a0978f70760afa42579  denniz-ui-session
+8ccfffe5d8abe6d3bf7973de511401ed76b4d9c778229a1223314cbda2dccef2660485cf999ccd9d09dda028a0f17a32732001f352e828e6037493ed52534856  denniz-ui.service
+80515b15e9deca6d7b02377d821eab17bf77a8a1b62596497dcc30df4f29da3508abf56a78aea1dc86848070580e56f36b2fa29825bd157d4d265c9b3e0d11fd  denniz-guard.service
+110734c926c8f95063a7ec182c15f1cb328a8badb4fbeec006ed8de2a3ab79b8534ee29b2b6a579e03c35c755fdd2040717f17d3c9279e7c34311a565bd4dc8b  denniz-touch.service
+dcaff0aed89315df124797b4c5f2f65981d0a6cfca5478be104f95fd9892e3a2c5845ed8b1bb6f891593e5ec3b266dc6798cce8d9df3af2f508ceea1be160aad  denniz-lib.sh
+f3095fda02134220e20cb3d433d1edb9d75e2f102d540bc900379f3f5d1204e4e56152aab3a84d88141581c3b3a8f14e1aff98496e47a87f93979923916e65b7  denniz-gles-test.c
+509e1dbd52d1c1fbc0c12e618f03654732b5bedf7bf4a4ec158f9b50fd06039c94ccc94101b628e36d49090e8807e5e60ce85e5d5278d112a3549d204cfe481e  mobile.conf
+993d76ded6fe0bba8a4f79ef47d7a607c72b94790f16924445eae3c2170eacf436afa96152cc8c0d79217a6c6d7918caed58941f9cd9690127ef861c6dfe5f63  logind.conf
+b49ae0af1fc8b97625de16612d7e565a4747605f435a36f77c8097a111db467ad7e27b6f8a435f54fd6d95d885744851e2f9456592cffbcbf5d15e22b36b66fc  oneplus-denniz-panel.json
+645eaa22d7000cebd5cbf69b48b0a87e0491fec1a5e7082176f3f10166ca25f7cc76844af11d5ee2751215f470a0e4bcc2eba9c449d73eccf05e7977de5c3a39  90_oneplus-denniz-mobile.gschema.override
+9e870c9706ed19ebf1ea8cae11ba9985a50e5c9937de994268f6ffec553a5206aac23c90c285cdd403d98c6623b8e298c7875c1e9196443ef56bf51e2da73607  mt6893_mt6359_denniz.conf
+95fdc5467118ed8d23ac5d4c01e6e662fe152550b97ae6620b4aea1b8da440cea2e12876786cb1972af3c88133e03d3db44fa9d2c57a46a8f6bb749f2fabb90d  denniz-HiFi.conf
+2dd8422980a07edbbf30bb40b4daa5296c490f9db1bf5db497f8e074a3b043448564e74b6ede386fb98281dc14758dbc7153b958afcd8d1665a412f69e5139b6  denniz-Speaker.conf
+f22deec11a63c5563d5a0643de5c855c9694cb85e84e6abec00f89f27aea73c661e41607e27fec811c69a02283bf74b346b978c987331b5ee41dd530548e3a4f  denniz-sound.conf
+"

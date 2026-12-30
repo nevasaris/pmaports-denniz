@@ -1,0 +1,2 @@
+# UFS and ext4 are built in; device mapper discovers the pmOS subpartitions.
+dm_mod

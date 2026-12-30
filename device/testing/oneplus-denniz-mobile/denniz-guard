@@ -1,0 +1,30 @@
+#!/bin/sh
+# Stop the shell when the phone gets warm or cannot be watched. Also lowers the panel rate while blank.
+set -u
+. "${DENNIZ_LIB:-/usr/lib/denniz/denniz-lib.sh}"
+bad=0 n=0
+while :; do
+	if why=$(too_hot "$MAX_SOC" "$MAX_BATTERY"); then
+		case "$why" in
+			*limit*) bad=5 ;;		# hot: at once
+			*) bad=$((bad + 1)) ;;		# unreadable: five times in a row
+		esac
+		say "$why"
+		if [ $bad -ge 5 ]; then
+			say "stopping the shell"
+			systemctl stop --no-block denniz-ui.service
+			exit 1
+		fi
+	else
+		bad=0
+	fi
+	if [ $((n % 30)) = 0 ]; then show_temps; fi
+	n=$((n + 1))
+	hz=$UI_HZ
+	for f in "$SYS"/class/drm/card*-*/dpms; do
+		[ -e "$f" ] && [ "$(cat "$f")" = Off ] && hz=$IDLE_HZ
+	done
+	panel_hz "$hz"
+	[ "${DENNIZ_ONCE:-}" ] && exit 0
+	sleep 1
+done

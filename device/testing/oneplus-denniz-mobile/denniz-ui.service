@@ -1,0 +1,39 @@
+[Unit]
+Description=Mobile shell (Phosh) on the usable part of the panel
+After=systemd-user-sessions.service dbus.service systemd-logind.service denniz-touch.service
+Wants=denniz-guard.service
+Conflicts=getty@tty7.service
+ConditionPathExists=/dev/tty7
+# No restart: after a failure the console and SSH stay as they are.
+
+[Service]
+Type=simple
+User=10000
+PAMName=login
+WorkingDirectory=~
+TTYPath=/dev/tty7
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+StandardInput=tty-fail
+StandardOutput=journal
+StandardError=journal
+# pam_systemd moves the shell out of this unit: find its messages with journalctl -t.
+SyslogIdentifier=denniz-ui
+UnsetEnvironment=TERM
+Environment=XDG_SESSION_TYPE=wayland XDG_SESSION_CLASS=user XDG_SESSION_DESKTOP=phosh
+UtmpIdentifier=tty7
+UtmpMode=user
+ExecStartPre=+/usr/lib/denniz/denniz-ui-prepare
+ExecStartPre=+/usr/bin/chvt 7
+ExecStart=/usr/lib/denniz/denniz-ui-session
+ExecStopPost=+/bin/sh -c '. /usr/lib/denniz/denniz-lib.sh; panel_hz "$IDLE_HZ"; chvt 1'
+# phoc does not always leave on SIGTERM; the guard needs the load gone quickly.
+TimeoutStopSec=3
+Restart=no
+# Leave the rescue path (sshd, networking) first in line for CPU and memory.
+Nice=5
+OOMScoreAdjust=300
+
+[Install]
+WantedBy=multi-user.target

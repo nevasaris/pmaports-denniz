@@ -1,0 +1,43 @@
+#!/bin/sh
+# denniz-ui: control the mobile shell from SSH.
+#   status                   state, renderer, temperatures
+#   start [--force] | stop   now. stop also kills a hung shell; SSH does not depend on it
+#   enable | disable         start at boot, or not
+#   renderer gpu|software    choose for the next start
+set -u
+. "${DENNIZ_LIB:-/usr/lib/denniz/denniz-lib.sh}"
+unit=denniz-ui.service
+
+ready() {
+	why=$(lvts_ok) || die "$why"
+	why=$(too_hot 45 38) && die "start cool: $why"
+	[ "$RENDERER" != gpu ] || [ -e "$STATE/gpu-tested" ] ||
+		die "the GPU is untested. Run: sudo denniz-gpu test    or: sudo denniz-ui renderer software"
+	[ "$(touch_state)" = on ] || say "note: no working touch, driver state: $(touch_state) (sudo denniz-touch load)"
+}
+
+case "${1:-status}" in
+	status)
+		say "shell: $(systemctl is-active $unit), at boot: $(systemctl is-enabled $unit 2>/dev/null)"
+		say "renderer: $RENDERER, rows: $USABLE_HEIGHT, scale: $SCALE"
+		say "touch: $(touch_state)"
+		show_temps
+		lvts_ok && say "LVTS: 7 controllers armed"
+		;;
+	start)
+		need_root
+		[ "${2:-}" = --force ] || ready
+		systemctl reset-failed $unit 2>/dev/null
+		systemctl start $unit && say "started; logs: journalctl -t denniz-ui -t denniz-guard"
+		;;
+	stop) need_root; systemctl stop $unit; panel_hz "$IDLE_HZ" ;;
+	enable) need_root; ready; systemctl enable $unit ;;
+	disable) need_root; systemctl disable $unit ;;
+	renderer)
+		need_root
+		case "${2:-}" in gpu|software) ;; *) die "use: denniz-ui renderer gpu|software" ;; esac
+		sed -i "s/^RENDERER=.*/RENDERER=$2/" "$CONF"
+		say "renderer: $2, used at the next start"
+		;;
+	*) sed -n '2,6p' "$0"; exit 2 ;;
+esac

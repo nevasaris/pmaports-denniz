@@ -1,0 +1,19 @@
+# No automatic suspend: the kernel refuses it and nothing can restart the panel after a failed resume.
+[org.gnome.settings-daemon.plugins.power]
+sleep-inactive-ac-type='nothing'
+sleep-inactive-battery-type='nothing'
+power-button-action='nothing'
+ambient-enabled=false
+
+[org.gnome.desktop.session]
+idle-delay=uint32 120
+
+[org.gnome.desktop.a11y.applications]
+screen-keyboard-enabled=true
+
+# Fewer frames, less heat.
+[org.gnome.desktop.interface]
+enable-animations=false
+
+[mobi.phosh.shell]
+favorites=['org.gnome.Console.desktop', 'org.mozilla.firefox-esr.desktop', 'dev.tchx84.Portfolio.desktop', 'org.gnome.Settings.desktop']

@@ -1,0 +1,45 @@
+#!/bin/sh
+# User part of the shell start: Phosh on the chosen renderer.
+set -u
+. "${DENNIZ_LIB:-/usr/lib/denniz/denniz-lib.sh}"
+
+card=$(display_card) || die "no simpledrm display"
+export WLR_DRM_DEVICES="$card" WLR_BACKENDS=drm,libinput
+# Corner radius and camera hole. Phosh uses them on an internal (DSI) display only: kernel package r9 or newer.
+export G_RESOURCE_OVERLAYS=/mobi/phosh/gmobile/devices/display-panels=/usr/share/denniz/display-panels
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Phosh:GNOME MOZ_ENABLE_WAYLAND=1
+
+# The GNOME login-sound autostart matches XDG_CURRENT_DESKTOP=Phosh:GNOME and
+# would play through the now-available sound card. Mask it for this session.
+autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+mkdir -p "$autostart" &&
+	printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Login Sound' 'Hidden=true' \
+		> "$autostart/libcanberra-login-sound.desktop"
+
+case "$RENDERER" in
+	software)
+		# The compositor uses pixman and never opens the GPU. Programs that need OpenGL get llvmpipe.
+		export WLR_RENDERER=pixman LIBGL_ALWAYS_SOFTWARE=1 GSK_RENDERER=cairo ;;
+	*)
+		# Fail instead of falling back unnoticed: llvmpipe would load the CPU without limit.
+		export WLR_RENDERER=gles2 GSK_RENDERER=gl ;;
+esac
+
+mkdir -p "$XDG_RUNTIME_DIR/denniz"
+ini=$XDG_RUNTIME_DIR/denniz/phoc.ini
+output=$(cd "$SYS/class/drm" && ls -d "${card##*/}"-* 2>/dev/null | head -n 1)
+rows=$(cut -d, -f2 "$SYS/class/graphics/fb0/virtual_size" 2>/dev/null)
+# simpledrm reports a size guessed from 96 dpi, and the keyboard sizes its keys in millimetres.
+# The panel is 68 mm wide and 151 mm high for 2400 rows.
+cat > "$ini" <<END
+[core]
+xwayland=false
+
+[output:${output#*-}]
+scale = $SCALE
+phys_width = 68
+phys_height = $((${rows:-$USABLE_HEIGHT} * 151 / 2400))
+END
+
+say "renderer $RENDERER on $card"
+exec /usr/bin/phoc -S -C "$ini" -E "gnome-session --session=phosh"

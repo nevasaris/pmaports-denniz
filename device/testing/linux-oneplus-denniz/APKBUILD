@@ -1,0 +1,55 @@
+# R20 bring-up package. The kernel source tag includes the denniz config.
+maintainer=""
+_flavor="oneplus-denniz"
+pkgname=linux-$_flavor
+pkgver=7.3.3
+pkgrel=24
+pkgdesc="MT6893 kernel for OnePlus Nord 2 5G"
+url="https://github.com/nevasaris/linux-denniz"
+arch="aarch64"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps pmb:cross-native pmb:kconfigcheck-nftables"
+makedepends="bash bison flex openssl-dev perl python3"
+
+_tag=denniz-r20
+source="
+	linux-$_tag.tar.gz::https://codeload.github.com/nevasaris/linux-denniz/tar.gz/refs/tags/$_tag
+	denniz_fastboot_handoff.c
+	denniz-handoff.Kbuild
+"
+builddir="$srcdir/linux-denniz-$_tag"
+
+prepare() {
+	default_prepare
+	mkdir -p "$srcdir/handoff"
+	cp "$srcdir/denniz_fastboot_handoff.c" "$srcdir/handoff/"
+	cp "$srcdir/denniz-handoff.Kbuild" "$srcdir/handoff/Kbuild"
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH=arm64 CC="${CC:-gcc}" denniz_defconfig
+	make ARCH=arm64 CC="${CC:-gcc}" LOCALVERSION="-$_flavor" \
+		Image.gz dtbs modules
+	make ARCH=arm64 CC="${CC:-gcc}" LOCALVERSION="-$_flavor" \
+		M="$srcdir/handoff" modules
+}
+
+package() {
+	install -Dm644 arch/arm64/boot/Image.gz "$pkgdir/boot/vmlinuz"
+	make ARCH=arm64 CC="${CC:-gcc}" LOCALVERSION="-$_flavor" \
+		INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 \
+		INSTALL_DTBS_PATH="$pkgdir/boot/dtbs" modules_install dtbs_install
+	make ARCH=arm64 CC="${CC:-gcc}" LOCALVERSION="-$_flavor" \
+		INSTALL_MOD_PATH="$pkgdir/usr" INSTALL_MOD_STRIP=1 \
+		M="$srcdir/handoff" modules_install
+	rm -f "$pkgdir"/usr/lib/modules/*/build "$pkgdir"/usr/lib/modules/*/source
+	install -Dm644 include/config/kernel.release \
+		"$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+}
+
+sha512sums="
+5a349107bd4730ce45bbe351526944ad31b03ff1d2f3c0178dbb7fa69ac62717124eb0b6d11af2ef1d51bc4ed01f398472929a5f9173ff1000f530e8f6490dd0  linux-denniz-r20.tar.gz
+136f47472f95c78647329684dd60e4ac4a79766576b76c9f2b532b52ccd7b5d6c5396ddca9e98b7b9cced0f9106fd8f2634eb3d46cfd28d38f749e419c689ded  denniz_fastboot_handoff.c
+1d50b98ac8b28fb3ede855f9a8e52537dab3ad93db14754c02d9014028b9e32f60b5d3ef2d59bba10b6b5c283fb59a9ad32e4e14ebe13a4f41f0a47d7e377bb6  denniz-handoff.Kbuild
+"

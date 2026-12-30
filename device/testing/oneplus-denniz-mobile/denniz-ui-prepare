@@ -1,0 +1,20 @@
+#!/bin/sh
+# Root part of the shell start: usable rows and panel rate.
+set -u
+. "${DENNIZ_LIB:-/usr/lib/denniz/denniz-lib.sh}"
+
+param=$SYS/module/simpledrm/parameters/usable_height
+driver=$SYS/bus/platform/drivers/simple-framebuffer
+card=$(display_card) || die "no simpledrm display"
+name=${card##*/}
+rows=$(cut -d, -f2 "$SYS/class/graphics/fb0/virtual_size" 2>/dev/null)
+
+# The kernel default already is this handset's value. Bind the display again only for another one.
+if [ -n "$rows" ] && [ "$rows" != "$USABLE_HEIGHT" ]; then
+	device=$(basename "$(readlink -f "$SYS/class/drm/$name/device")")
+	say "display: $rows -> $USABLE_HEIGHT rows"
+	echo "$USABLE_HEIGHT" > "$param"
+	echo "$device" > "$driver/unbind"
+	echo "$device" > "$driver/bind"
+fi
+panel_hz "$UI_HZ"

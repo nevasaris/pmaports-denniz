@@ -1,0 +1,12 @@
+[Unit]
+Description=Load the touchscreen driver after its supervised test
+ConditionPathExists=/var/lib/denniz/touch-enabled
+Before=denniz-ui.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/denniz-touch load
+
+[Install]
+WantedBy=multi-user.target

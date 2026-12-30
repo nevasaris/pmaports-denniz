@@ -1,0 +1,34 @@
+#!/bin/sh
+# denniz-usb: data role of the USB-C port, for example for USB audio behind a POWERED hub.
+# Adapted from oneplusnord2-5g-pmos scripts/usb-mode.sh (MIT, Copyright (c) 2026 bluelightsaber).
+#   status | device
+#   host [MINUTES]    host mode, back to device (USB SSH) after MINUTES (default 10) unless "keep" is given
+#   keep              stay in host mode. Use only over Wi-Fi SSH
+# The phone never supplies power to the port: a plain adapter or headset without a powered hub stays off.
+set -eu
+. "${DENNIZ_LIB:-/usr/lib/denniz/denniz-lib.sh}"
+role=$(ls -d "$SYS"/class/usb_role/*usb* 2>/dev/null | head -n1)
+[ -n "$role" ] || die "no USB role switch"
+timer=denniz-usb-fallback
+case "${1:-status}" in
+	status) cat "$role/role" ;;
+	host)
+		need_root
+		systemctl stop $timer.timer 2>/dev/null || true
+		systemd-run -q --unit=$timer --on-active="${2:-10}m" /usr/bin/denniz-usb device
+		echo host > "$role/role"; say "host mode for ${2:-10} minutes; USB SSH is down until then"
+		;;
+	keep) need_root; systemctl stop $timer.timer; say "host mode kept" ;;
+	device)
+		need_root
+		echo device > "$role/role"; sleep 1
+		# The gadget stays detached after host mode until it is bound again.
+		for udc in "$SYS"/kernel/config/usb_gadget/*/UDC; do
+			[ -e "$udc" ] || continue
+			echo "" > "$udc" 2>/dev/null || true; sleep 1
+			ls "$SYS/class/udc" | head -n1 > "$udc"
+		done
+		say "device mode"
+		;;
+	*) sed -n '4,7p' "$0"; exit 2 ;;
+esac

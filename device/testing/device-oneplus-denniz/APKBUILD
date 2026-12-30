@@ -1,0 +1,69 @@
+# Local only: the bootloader DT inputs must be staged from the tested baseline.
+maintainer=""
+pkgname=device-oneplus-denniz
+pkgver=0.5
+pkgrel=0
+pkgdesc="OnePlus Nord 2 5G (DN2103)"
+url="https://postmarketos.org"
+arch="aarch64"
+license="MIT"
+options="!check !archcheck"
+# NetworkManager leaves the usb0 gadget to unudhcpd (USB SSH unchanged).
+depends="
+	firmware-oneplus-denniz-private
+	linux-oneplus-denniz
+	mkbootimg
+	postmarketos-base
+	agetty
+	systemd-logind
+	bluez
+	iw
+	networkmanager
+	networkmanager-cli
+	networkmanager-wifi
+	nftables
+	wireless-regdb
+	wpa_supplicant
+"
+makedepends="devicepkg-dev"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	modules-initfs
+	modules-load.conf
+	modprobe.conf
+	denniz-regdb.files
+	denniz-sshd.conf
+	denniz-ssh-wlan.nft
+	denniz-lk.dtb
+	denniz-recovery.dtbo
+"
+
+build() {
+	devicepkg_build "$startdir" "$pkgname"
+}
+
+package() {
+	devicepkg_package "$startdir" "$pkgname"
+	install -Dm644 "$srcdir/denniz-lk.dtb" "$pkgdir/boot/denniz-lk.dtb"
+	install -Dm644 "$srcdir/denniz-recovery.dtbo" "$pkgdir/boot/denniz-recovery.dtbo"
+	install -Dm644 "$srcdir/denniz-regdb.files" \
+		"$pkgdir/usr/share/mkinitfs/files/10-$pkgname-regdb.files"
+	install -Dm644 "$srcdir/denniz-sshd.conf" \
+		"$pkgdir/etc/ssh/sshd_config.d/10-$pkgname.conf"
+	install -Dm644 "$srcdir/denniz-ssh-wlan.nft" \
+		"$pkgdir/etc/nftables.d/49_$pkgname-ssh-wlan.nft"
+}
+
+sha512sums="
+e3eae09e9cfe5082d348e4771a92e4d000cb016ac9d6fdcdbe4f1a7748854ba84ac54f1a90c1270cda55240f26fc88d04738e3ff390c7d1b7426e5441d00fa8e  deviceinfo
+4c271a095bc3396aa31734eb3fd7137acc1077bfd2df5b35bb01f1292a7607f940d5c99c1645bfe89a5bc1a0e428534b901aa723c81548866616f77a9876c948  kernel-cmdline.conf
+15862ece709688e47889041b5964876c2ea06f041987258d6549ea65c682c65ea0422dce9d0aa05db4a5abda52026d265db18f9a312211f2520839eefa81bb8b  modules-initfs
+961e05b7a73ee26053ab1f3d3ca68d628842f28f15332cbcd31cb6d1d22ab6723e6809e517b93ae29b3e11238bf77986a8fcdf3ecdeeffbfb5f48d26d196b1e3  modules-load.conf
+fead05bde489112e5aa12f2e12c8bf30d43a37783de1d94accba9ab7d72c764baa5f030c3cc6f50a71138b6dd42d9e73cb2527c9ae44d93574ba21f3f237082a  modprobe.conf
+6f15fcc0febe6a7b37c960153866422ed8daa3ca5cc83470e83de3948842ccb314f1411c5f2bf28586b93a810756fe8b7e5e83811b52dd4087a054102324b28c  denniz-regdb.files
+d376d11caf1acf8dbff0b366bd592630365678ede048fa7eec6072d16968da5be626f352731e4bc31d7d6daf9f1eb830e5dcbb8b83bb6e624448e96b5927c8ed  denniz-sshd.conf
+fd0ede1e611928ff1f5ccae916e16a38d088cc719d90da0cf1011c7a32c812ec16a566a84e7174131bf1f74d12018cffbde122ace9d3680c1d2f0cddb74eaaa5  denniz-ssh-wlan.nft
+bae91975b1110d8c02aaf3695065d8bf3a30d0bfb83b6a3c6a6f0fe5abbb87f5b3fe7646c35f2672ac9f37f87e863cf76505cc41b9c82c327025d51fbf258a5b  denniz-lk.dtb
+dc86053022d9739159447065df55af8851d02501c761ea7dfe31f1efdd5dd31ddf7e15a59404e5555752c8434bfa062961dd5e736ecad1927e60266198e6f7f3  denniz-recovery.dtbo
+"

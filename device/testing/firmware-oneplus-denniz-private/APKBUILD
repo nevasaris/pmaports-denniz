@@ -1,0 +1,51 @@
+# LOCAL ONLY. Per-unit Wi-Fi calibration and Bluetooth address from this
+# handset's own vendor/nvdata backup. Never publish the package or its inputs.
+# Generate the two per-unit source checksums only in a private build copy.
+maintainer=""
+pkgname=firmware-oneplus-denniz-private
+pkgver=1
+pkgrel=1
+pkgdesc="OnePlus Nord 2 5G Wi-Fi/BT firmware and per-unit calibration (private)"
+url="https://postmarketos.org"
+arch="aarch64"
+license="proprietary"
+options="!check !strip !archcheck !tracedeps"
+_fw="
+	BT_FW.cfg
+	soc3_0_ram_bt_1_1_hdr.bin
+	soc3_0_ram_bt_1a_1_hdr.bin
+	WIFI_RAM_CODE_soc3_0_1a_1.bin
+	conninfra.cfg
+	soc3_0_patch_wmmcu_1a_1_hdr.bin
+	soc3_0_ram_mcu_1_1_hdr.bin
+	soc3_0_ram_mcu_1a_1_hdr.bin
+	soc3_0_ram_mcu_e1_hdr.bin
+	soc3_0_ram_wifi_1a_1_hdr.bin
+	soc3_0_ram_wmmcu_1a_1_hdr.bin
+	wifi.cfg
+"
+source="$_fw denniz-WIFI denniz-BT_Addr"
+
+package() {
+	local f
+	for f in $_fw; do
+		install -Dm644 "$srcdir/$f" "$pkgdir/usr/lib/firmware/$f"
+	done
+	install -Dm600 "$srcdir/denniz-WIFI" "$pkgdir/usr/lib/firmware/mediatek/mt6893/WIFI"
+	install -Dm600 "$srcdir/denniz-BT_Addr" "$pkgdir/usr/lib/firmware/mediatek/mt6893/BT_Addr"
+}
+
+sha512sums="
+87a1e3b1f31a7a2717992621eaad272d8ad7e2dca7346e7fcd583e70eb73d817bcfc32b51c322e19ccf575fa0ef3ea7f6279e3176abc4db0c5d49336b9971d05  BT_FW.cfg
+cdeaf4f6a6aa6ab35380be552601507cb3a77f36b63dcb6bd5fe470c24b23c242176e68f85bf87a0e9caca4c905046469854240bbd3759ab35f8adee035f629a  soc3_0_ram_bt_1_1_hdr.bin
+a3c39de36abba31adec6c2f79effaf29933ceb7c29f3943ddb55e7e1da4d8c6c30e5752919a21559eb32fac2919004c8133fbf56500a0480188802c97bd9ac43  soc3_0_ram_bt_1a_1_hdr.bin
+9ff6096c6491847a60a8ccd388553b01e5f77b571b925c38c989615dd1d1629f512c0450084d876e7da83831c0189eb5ec00adaa282a3bddd2af1b143be996c3  WIFI_RAM_CODE_soc3_0_1a_1.bin
+a8047b95c652ef9898d659b23b66334499d9e1bbce8dee810230cbb4c261d1f2b8d96be7537206ac81c2dfbe7d1fbbb3ad769763334b2d239619ef94bf288fa2  conninfra.cfg
+c4956cdbac529d868494944c4bfc84a59cef69b08854a2e4b98ef3660a8ad771ab901744b87bcf0353ea9dbe9d8aaad70d1b7d90460372213ff8f33dd33e92bd  soc3_0_patch_wmmcu_1a_1_hdr.bin
+8e665d125cb681ef6d14414b6a0fb567f0a4bb60992406066f420d87e2aae5c5881e4a47613998cd3d44e8304aeb5f949d3523f79b4d1e69d18bd25742058b00  soc3_0_ram_mcu_1_1_hdr.bin
+6b10216e2393e44589a6897afd994115fd23d0faa7e276de50522a5a592c342042eb52423a0097a4eb8646f7d9d64cb42736f9a88640c1bda5e472879ada5e2e  soc3_0_ram_mcu_1a_1_hdr.bin
+90724ac0763f8051cf0ba99d3ce15b432a94484c22ec8160e30433759009ff1ca6222e607e3aca7ea14dfd320c5483ab637990fd802846f7de38379936cbc218  soc3_0_ram_mcu_e1_hdr.bin
+dca14850d9ef80e25d008c10be36263abe70bbdd38facfbcf2433473fe50120e8693aa38ec7ff0d1065843e87c78236b29fb47f0757dc10544c9e760615c6eaa  soc3_0_ram_wifi_1a_1_hdr.bin
+3c48595d40d2d7f96beca1bcc04a5fad03eab4beb013e4fafc90f60b5e897d14f457802d3ecd751d134c31f16eba95b554058dfd53db8fa85b76a74ab9595932  soc3_0_ram_wmmcu_1a_1_hdr.bin
+0893995392af1c075bee0af9a4c4d57c684c5af42d626d642a70ce03f953bc46f3d0cde74157b88fa2a9633a41f66fb0f2591df6cb9d165efee81992eddcf71f  wifi.cfg
+"
