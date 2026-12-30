@@ -12,6 +12,7 @@ Saved on the build host in `~/nord/denniz-known-good/2026-12-30/` (mode 0700, ne
 | --- | --- | --- |
 | `recovery-boot.img` | `recovery` | `f3cadbc69c9b97f043bf699d9b7ac1702e20778bf92a8f83e65e798e0aafab14` |
 | `userdata-oneplus-denniz.img` | `userdata` | `af2e1d1fb9881a363a1bd580db90643848238908e1ee9e0b0d08f0379d2228ae` |
+| `oneplus-denniz-mobile-0.1-r8.apk` | package on the phone (`apk add`) | see `SHA256SUMS` there; the mobile package before the native-display launcher (r9) |
 
 On 2026-12-30 the first 38,920,192 bytes of the phone's `recovery` partition (`/dev/sdc1`) matched `recovery-boot.img`, and so did `/boot/boot.img`. Both images come from the same `pmbootstrap` build.
 
