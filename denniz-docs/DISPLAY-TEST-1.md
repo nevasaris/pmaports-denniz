@@ -133,3 +133,11 @@ Steps, each with owner approval: stop Phosh, fastboot, flash `recovery-run4.img`
 3. Screen on: a short power-key press; `dmesg` should show `display on (DCS 0x29)` and the picture should return.
 
 Stop rules as before. If the panel stays dark after 0x29 with SSH alive, collect `dmesg` and use `ROLLBACK.md` Case 1 with `recovery-run3b.img` or the known-good image.
+
+## Result, 2026-12-31 (run 4)
+
+The owner flashed `recovery-run4.img` themselves. The phone booted it (`recovery` matched `f158cbc3…`); reachable over Wi-Fi at `its LAN address` (same host key as USB). The backlight device `ams643ye05-denniz` was present (max 2047). Tests were run on the console, before Phosh:
+
+- **Brightness works.** 1500, 300 and 1023 were written 8 s apart. The owner saw brighter, clearly dimmer, then medium. No errors; TE 59/s.
+- **Display off/on works from the second cycle on.** The first `fb0` blank after boot turned the DRM display off (0 interrupts) but the panel core logged `Skipping unprepare of already unprepared panel`: v2 adopted LK's link without calling `drm_panel_prepare()`, so no `0x28` was sent. On the second cycle `display off (DCS 0x28)` / `display on (DCS 0x29)` were sent. **The owner saw the panel go dark and come back cleanly.**
+- Fix for the first cycle: `ad0a51b6` sets `drm_panel.prepared/enabled` at probe. Image `recovery-run5.img`, SHA-256 `98af06cbd4794b6ac7c77945d6a1ec85e9c8681a6e1d40227d1934cb3192d9da` (verifier passes; reserved memory unchanged), also copied to the laptop's `~/Downloads/nura-denniz/display-run4/`.
