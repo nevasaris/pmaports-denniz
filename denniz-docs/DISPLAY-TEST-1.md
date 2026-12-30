@@ -47,6 +47,18 @@ All six steps ran. Private logs: `~/nord/denniz-display-build/test1-logs/` (`dme
 
 Conclusion: takeover without touching panel power works, and the panel accepted a frame from v2. Later frames don't complete. Leads for offline debugging: DSI interrupts never enabled; the extra mutex modules; the command-mode trigger loop (GCE `CLIENT_TRIG_LOOP`) not running.
 
+## Run 2 plan (prepared 2026-12-31, offline)
+
+Offline findings after run 1:
+
+- `DSI_INTEN` = 0 is by design: v2's DSI probe writes 0 there (`mtk_dsi.c:8988`), and in command mode it tracks frames through GCE hardware events, not CPU interrupts. Adopting LK's link (`dsi->output_en` set at probe) skips DSI re-init.
+- The trigger loop (GCE channel 3, `CLIENT_TRIG_LOOP0`) is started at probe (`mtk_drm_first_enable`). Each turn waits on GCE events. The display event table (`disp_wait_dsi0_te` = `0x93`, `disp_mutex0_eof` = `0x80`, …) is identical to the stock OnePlus tree, so the numbers are right.
+- The two extra MUTEX0 bits match RSZ0 (pulled in by the `MTK_DRM_OPT_RPO` helper) and WDMA1 (source not found). The helper options came from chopin's video-mode setup.
+
+Changes (branch `denniz-7.3-display`): `23a19525` turns off IDLE_MGR and its sub-options, ESD_CHECK_RECOVERY/SWITCH, RPO and DYN_MIPI_CHANGE in the denniz DT. `3fc899f9` (DEBUG) logs v2's `DDPINFO` to dmesg. Image: `recovery-test2.img`, SHA-256 `65941f452ee32c972f1613bce801b1f51f4a2ed46802d171374e0f3bf4f471b7` (same ramdisk, DTB/DTBO and `mkbootimg` arguments as run 1; verifier passes). The modules from run 1 are still installed and match, so step 2 is skipped.
+
+Steps: as run 1, steps 3–6, with `recovery-test2.img` in step 4. Extra in step 5, read-only: the GCE thread registers `0x10228100`–`0x102284ff` (threads 0–7; for each thread `+0x04` enable, `+0x0c` status, `+0x20` current address, `+0x30` wait token = the event it waits on), DSI0 and MUTEX `0x14117000`–`0x141170ff`, read twice a few seconds apart. Then save `dmesg`. If the picture updates normally, also run a short `/dev/tty1` text test.
+
 ## Known risks
 
 - v2 re-routes LK's two 540 px pipes into one pipe at its first modeset (`force_no_prim_dual_pipe` kept; chopin ran this way). Possible black or garbled picture.
