@@ -112,3 +112,24 @@ Steps: as run 2 (console only). Watch for: no `vblank wait timed out`, the DSI i
 - Likely root cause of the overlay [GUESS, from review]: v2's first-enable config never runs on this boot path (the CRTC state has no mode yet, so `mtk_drm_crtc_first_enable()` returns early), so `mtk_crtc_all_layer_off()` never ran. The normal config then OR-ed the start bit 8 into LK's `0x2`, giving exactly the `0x102` seen. A cleaner fix later: queue `mtk_ddp_comp_layer_off()` for OVL0 layer 1 once on adoption. Run 3 keeps the proven buffer clear.
 - Image: `recovery-run3b.img`, SHA-256 `ecf6a78025e4541b8a75e597ea38f0d01081e8e1fd246eacb705f81ed2623a83` (supersedes `recovery-run3.img`; verifier passes; reserved memory unchanged).
 - Measure the DSI interrupt count over 5 s **at idle** and **while writing text**. Expected: about 60/s, no `vblank wait timed out`, text appears promptly, no underrun flood, no LK overlay.
+
+## Phosh blanking, observed 2026-12-31 (run 3 kernel)
+
+With Phosh on the native display, idle blanking (`idle-delay`) turned the DRM display off (`dpms Off`, DSI interrupts 0/s), and a short power-key press turned it back on (TE 59/s, frames flowing, no errors). The hands-off panel driver sent nothing either way, so **the panel kept showing its last frame while "off"**: a command-mode panel needs DCS display off. Also seen while Phosh drew: `swiotlb buffer is full (sz: 2097152 bytes)`, 46 times. [GUESS] the display device isn't attached to the IOMMU (the `need larb device` messages), so DMA mapping falls back to the small bounce buffer. Not dangerous; to investigate.
+
+## Run 4 plan (prepared 2026-12-31, offline): display off/on and brightness
+
+- `33a3da4d` (panel driver, `dcs_control`, default on):
+  - DCS `0x28` from `unprepare`, which v2 calls after the last frame and before stopping the link, as the vendor driver does.
+  - `0x29` from `enable`, only after our own `0x28`, so nothing is sent at boot.
+  - Brightness through `.set_backlight_cmdq` (`0x51`, 11 bits, minimum 4, capped at 2047 below HBM) and a backlight device `/sys/class/backlight/ams643ye05-denniz` that calls `mtk_drm_setbacklight()` (v2's frame-safe GCE path).
+  - No sleep in/out, reset, GPIO or regulator.
+- Image: `recovery-run4.img`, SHA-256 `f158cbc317ca2f26cd0aa3dda59bf5c9000310d07da91ad92182dd34f38feec0` (verifier passes; reserved memory unchanged; modules on the phone still match).
+
+Steps, each with owner approval: stop Phosh, fastboot, flash `recovery-run4.img`, boot; `sudo denniz-touch load` (this driver file already had a good probe); `sudo denniz-ui start`. Tests:
+
+1. Brightness: write 1500, then 300, then 1023 to `/sys/class/backlight/ams643ye05-denniz/brightness`. The owner reports each change.
+2. Screen off: leave the phone idle until Phosh blanks; `dmesg` should show `display off (DCS 0x28)` and the owner should see the panel go dark.
+3. Screen on: a short power-key press; `dmesg` should show `display on (DCS 0x29)` and the picture should return.
+
+Stop rules as before. If the panel stays dark after 0x29 with SSH alive, collect `dmesg` and use `ROLLBACK.md` Case 1 with `recovery-run3b.img` or the known-good image.
