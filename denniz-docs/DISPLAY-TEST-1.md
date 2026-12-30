@@ -55,9 +55,24 @@ Offline findings after run 1:
 - The trigger loop (GCE channel 3, `CLIENT_TRIG_LOOP0`) is started at probe (`mtk_drm_first_enable`). Each turn waits on GCE events. The display event table (`disp_wait_dsi0_te` = `0x93`, `disp_mutex0_eof` = `0x80`, …) is identical to the stock OnePlus tree, so the numbers are right.
 - The two extra MUTEX0 bits match RSZ0 (pulled in by the `MTK_DRM_OPT_RPO` helper) and WDMA1 (source not found). The helper options came from chopin's video-mode setup.
 
-Changes (branch `denniz-7.3-display`): `23a19525` turns off IDLE_MGR and its sub-options, ESD_CHECK_RECOVERY/SWITCH, RPO and DYN_MIPI_CHANGE in the denniz DT. `3fc899f9` (DEBUG) logs v2's `DDPINFO` to dmesg. Image: `recovery-test2.img`, SHA-256 `65941f452ee32c972f1613bce801b1f51f4a2ed46802d171374e0f3bf4f471b7` (same ramdisk, DTB/DTBO and `mkbootimg` arguments as run 1; verifier passes). The modules from run 1 are still installed and match, so step 2 is skipped.
+Changes (branch `denniz-7.3-display`), after two read-only reviews by GPT-6.3 Astra:
 
-Steps: as run 1, steps 3–6, with `recovery-test2.img` in step 4. Extra in step 5, read-only: the GCE thread registers `0x10228100`–`0x102284ff` (threads 0–7; for each thread `+0x04` enable, `+0x0c` status, `+0x20` current address, `+0x30` wait token = the event it waits on), DSI0 and MUTEX `0x14117000`–`0x141170ff`, read twice a few seconds apart. Then save `dmesg`. If the picture updates normally, also run a short `/dev/tty1` text test.
+- `23a19525` turns off IDLE_MGR and its sub-options, ESD_CHECK_RECOVERY/SWITCH, RPO and DYN_MIPI_CHANGE in the denniz DT.
+- `39fcbf31` adds `.dirty = drm_atomic_helper_dirtyfb` to v2's framebuffer. Without it fbdev-dma draws the console straight into memory and never commits, so a command-mode panel never gets a new frame. **Leading explanation for the run 1 freeze.**
+- `a85b28cd` gives `&disp_mutex0` the stock `mediatek,mt6885-disp-mutex` data. Ours was chopin's `mt6873`, under which v2 meant DSC0 + PWM0 (bits 10/15) but switched on RSZ0 + WDMA1 on this hardware. LK's live mask only decodes coherently with MT6885. MMSYS and DSC already use MT6885; the other blocks stay `mt6873` (changing DSI also changes shadow and FIFO behaviour).
+- `3fc899f9` (verbose `DDPINFO`) was reverted in `dd04ccbd`: with `.dirty` set and `console=tty0 ignore_loglevel`, every log line would damage fbcon and cause another commit, a self-sustaining storm.
+
+Image: `recovery-run2.img`, SHA-256 `42ea8beba50da50149b6ec3081f1937333cf72ac829c82f5544eace4c95e6cba` (same ramdisk, DTB/DTBO and `mkbootimg` arguments as run 1; verifier passes; reserved memory unchanged). The modules from run 1 are still installed and match, so step 2 is skipped. `recovery-test2.img` and `recovery-test3.img` are superseded.
+
+Steps: as run 1, steps 3–6, with `recovery-run2.img` in step 4. Step 5 tests the console only:
+
+- Owner watches; record `/proc/interrupts` (DSI, mutex, RDMA, GCE lines), then write one line to `/dev/tty1`, wait 5 s, and record `/proc/interrupts` again. The owner says whether the line appeared.
+- Read-only, only the blocks read safely before: DSI0 and MUTEX (`MOD0` expected to stay `0x261f7bf7`, since v2 ORs into LK's mask). No GCE register reads (a gated block can hang the bus).
+- Watch for a commit storm: the interrupt counts climbing fast with no text written, or rising temperature. If so, go straight to step 6.
+- Temperatures by SSH throughout; the thermal guard only runs with Phosh.
+- Save `dmesg`.
+
+Phosh is **not** part of run 2: `denniz-lib.sh` only accepts a `simple-framebuffer` card, and `denniz-ui-prepare` tries a simpledrm rebind. It needs its own native-DRM launch path, with thermal supervision, as a separate step.
 
 ## Known risks
 
