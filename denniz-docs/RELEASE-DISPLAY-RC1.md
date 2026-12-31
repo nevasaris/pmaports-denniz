@@ -1,6 +1,6 @@
 # Release candidate 1: native display in the normal kernel package
 
-Prepared 2026-12-31, offline. Goal: the phone runs the native display from the normal `linux-oneplus-denniz` package, not a hand-made test image. Nothing here has been published, built by pmbootstrap or installed yet.
+Prepared 2026-12-31, offline. Goal: the phone runs the native display from the normal `linux-oneplus-denniz` package, not a hand-made test image. Step 1 and 2 done the same day: branch and tag published, package r25 prepared. Not yet built or installed.
 
 ## Kernel source
 
@@ -12,8 +12,8 @@ Branch `denniz-7.3-display-rc1` in `linux` (worktree `linux-display`), on top of
 
 ## Steps
 
-1. **Publish (owner approval needed; public).** Push `denniz-7.3-display-rc1` to `nevasaris/linux-denniz` and create an annotated tag (proposed name `denniz-display-rc1`) on its tip. Nura is not involved.
-2. **Package (offline).** In `pmaports-denniz` `device/testing/linux-oneplus-denniz/APKBUILD`: `_tag=denniz-display-rc1`, `pkgrel=25`, and the SHA-512 of the downloaded tag tarball. Copy into the build checkout.
+1. **Done 2026-12-31, with owner approval:** branch `denniz-7.3-display-rc1` and annotated tag `denniz-display-rc1` pushed to `nevasaris/linux-denniz`; both point at `349ce217`. The branch also published base commit `966ce0c4` (LK videolfb DT fix). Original plan: Push `denniz-7.3-display-rc1` to `nevasaris/linux-denniz` and create an annotated tag (proposed name `denniz-display-rc1`) on its tip. Nura is not involved.
+2. **Done:** pmaports-denniz commit with `_tag=denniz-display-rc1`, `pkgrel=25`, tarball SHA-512 `287298f329455690…` (tarball checked: commit `349ce217`, top dir `linux-denniz-denniz-display-rc1`). Copied into the build checkout. Original plan: In `pmaports-denniz` `device/testing/linux-oneplus-denniz/APKBUILD`: `_tag=denniz-display-rc1`, `pkgrel=25`, and the SHA-512 of the downloaded tag tarball. Copy into the build checkout.
 3. **Build (owner, sudo).** `pmbootstrap … build linux-oneplus-denniz` (same arguments as for the mobile package).
 4. **Install (phone, owner approval per step).** Copy the r25 APK, check it, `apk add --simulate` must show only `linux-oneplus-denniz (7.3.3-r24 -> 7.3.3-r25)`, install. That replaces `/usr/lib/modules/7.3.3-oneplus-denniz` and regenerates `/boot/boot.img`. Then fastboot: flash the new `/boot/boot.img` to `recovery` and boot it.
 5. **Re-test, cold boot first:** console picture, touch at boot, Phosh, brightness slider, idle blank and power-key wake, the original crash sequence (slider, then blank, then power-key wake, a few times), Wi-Fi, USB SSH, speaker audio, thermals and charge inhibit over at least 30 minutes, `dmesg` for errors.
