@@ -158,3 +158,12 @@ Cause of `swiotlb buffer is full (sz: 2097152 bytes)` with Phosh: v2 allocates i
 - `d8b05b8a`: `mtk_gem_prime_import()` imports with `drm_gem_prime_import_dev()` against `private->dma_dev`, as mainline mediatek-drm does, and `private->dma_dev` gets the large segment size.
 - Image: `recovery-run6.img`, SHA-256 `4b8fd1bdb9d8fe17d655e6589df65fa0bcc07b772ffa5174996b378797c7481f` (verifier passes; reserved memory unchanged; modules on the phone still match).
 - Test: flash and boot it; touch now loads at boot; start Phosh; owner uses it for a few minutes (open apps, scroll). Expected: no `swiotlb` messages, no IOMMU faults (`m4u`/`iommu` errors in `dmesg`), normal picture. Then a power-key off/on.
+
+## Result, 2026-12-31 (run 6)
+
+Flashed from SALAS over USB with owner approval; `recovery` matched `4b8fd1bd…`; touch loaded at boot (enabled earlier). Phosh started; the owner used it for a few minutes (apps, scrolling, power-key off/on): **display OK**, `display off/on (DCS 0x28/0x29)` logged.
+
+- **`swiotlb buffer is full (sz: 2097152 bytes)` still appeared (44 times), now from `14001000.disp_ovl`.** So `d8b05b8a` took effect (imports now target `private->dma_dev`, the OVL0_2L device), but that device bounces too.
+- Cause, checked on the phone: **there is no working IOMMU.** The `m4u@…` nodes (`mediatek,iommu_v0`, vendor) have no driver bound (our kernel has mainline `CONFIG_MTK_IOMMU`, which doesn't match that compatible), and there are 0 IOMMU groups. The display runs in M4U bypass with physical addresses, as LK left it. **Correction:** `0xf0100000` in run 1 was a physical address, not an IOVA. In bypass the display reaches only the low 4 GiB, so Panfrost buffers above that are bounced, and 2 MiB segments exceed swiotlb's 256 KiB per-request limit. Those imports fail; [GUESS] phoc composites the affected clients itself, so nothing visible breaks.
+- `d8b05b8a` stays (it matches mainline and is right once an IOMMU exists), but on its own it doesn't remove the messages. The real fix is IOMMU (M4U/SMI larb) bring-up for the display: a separate, larger project.
+- Firefox's crash reporter triggered at 10:01:29 (no core dump); timing doesn't match the swiotlb messages, so [GUESS] it isn't related. No phoc crash, 37.5 °C.
