@@ -60,6 +60,6 @@ A test kernel with the same release string (`7.3.3-oneplus-denniz`) installs its
 
 For the native display, `/etc/denniz/mobile.conf` has `USABLE_HEIGHT=2400` (backup with the old 1680: `/etc/denniz/mobile.conf.r9-backup`). On the known-good kernel (simpledrm) Phosh then uses all 2400 rows too. To go back: `sudo cp -p /etc/denniz/mobile.conf.r9-backup /etc/denniz/mobile.conf`, then reload touch on the next boot (or `sudo denniz-touch load` after unloading). Touch is enabled at boot (`/var/lib/denniz/touch-enabled`); `sudo denniz-touch disable` stops that. The mobile package is r9; reinstall the saved r8 APK only if the launcher itself must go back.
 
-## Gap: no data backup
+## Data backup
 
-The saved `userdata-oneplus-denniz.img` is the image that was flashed, not a backup of the phone's current data. Back up `userdata` off the device before any step that could need Case 2.
+The saved `userdata-oneplus-denniz.img` is the image that was flashed, not a backup of the phone's current data. On 2026-12-31 the owner decided the existing backups are enough; no new `userdata` backup is planned. Case 2 therefore loses the data on the phone.
