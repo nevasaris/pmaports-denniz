@@ -1,6 +1,6 @@
 # Release candidate 1: native display in the normal kernel package
 
-Prepared 2026-12-31, offline. Goal: the phone runs the native display from the normal `linux-oneplus-denniz` package, not a hand-made test image. Step 1 and 2 done the same day: branch and tag published, package r25 prepared. Not yet built or installed.
+Prepared 2026-12-31, offline. Goal: the phone runs the native display from the normal `linux-oneplus-denniz` package, not a hand-made test image. Steps 1–4 done the same day (published, packaged, built by the owner, installed and flashed); step 5 partly done, see `TODO.md`.
 
 ## Kernel source
 
