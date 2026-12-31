@@ -3,7 +3,13 @@
 set -u
 . "${DENNIZ_LIB:-/usr/lib/denniz/denniz-lib.sh}"
 
-card=$(display_card) || die "no display card (simpledrm or mediatek-drm)"
+# Display registration can finish after systemd starts this service.
+remaining=30
+until card=$(display_card) && [ -c "${DENNIZ_DEV:-/dev}/dri/${card##*/}" ]; do
+	[ "$remaining" -gt 0 ] || die "no display card (simpledrm or mediatek-drm) after 30 s"
+	remaining=$((remaining - 1))
+	sleep 1
+done
 name=${card##*/}
 rows=$(cut -d, -f2 "$SYS/class/graphics/fb0/virtual_size" 2>/dev/null)
 

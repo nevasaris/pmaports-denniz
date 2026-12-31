@@ -6,6 +6,15 @@ T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 fail() { echo "FAIL: $*"; exit 1; }
 
+mkdir -p "$T/bin" "$T/dev/dri"
+ln -s /dev/null "$T/dev/dri/card1"
+# Advance the fake boot one step per sleep, without wall-clock delays.
+printf '%s\n' '#!/bin/sh' 'printf "." >> "$DENNIZ_DEV/polls"' 'if [ -d "$DENNIZ_SYS/late-card" ]; then' \
+	'mv "$DENNIZ_SYS/late-card" "$DENNIZ_SYS/class/drm/card1"' \
+	'elif [ -d "$DENNIZ_SYS/class/drm/card1" ] && [ ! -c "$DENNIZ_DEV/dri/card1" ]; then' \
+	'ln -s /dev/null "$DENNIZ_DEV/dri/card1"' 'fi' > "$T/bin/sleep"
+chmod +x "$T/bin/sleep"
+
 mk_sys() { # $1 kind (native|simpledrm), $2 rows
 	S=$T/$1-$2/sys
 	mkdir -p "$S/bus/platform/drivers/panfrost" "$S/bus/platform/drivers/mediatek-drm" \
@@ -28,8 +37,8 @@ mk_sys() { # $1 kind (native|simpledrm), $2 rows
 }
 
 run() { # $1 sys, $2 script, $3 conf
-	env DENNIZ_SYS="$1" DENNIZ_LIB="$M/denniz-lib.sh" DENNIZ_CONF="$3" XDG_RUNTIME_DIR="$T/run" \
-		XDG_CONFIG_HOME="$T/config" sh "$2"
+	env PATH="$T/bin:$PATH" DENNIZ_SYS="$1" DENNIZ_DEV="$T/dev" DENNIZ_LIB="$M/denniz-lib.sh" \
+		DENNIZ_CONF="$3" XDG_RUNTIME_DIR="$T/run" XDG_CONFIG_HOME="$T/config" sh "$2"
 }
 
 sed 's|exec /usr/bin/phoc|env; : phoc|' "$M/denniz-ui-session" > "$T/session"
@@ -67,9 +76,19 @@ out=$(run "$S" "$M/denniz-ui-prepare" "$T/c1680" 2>&1) || fail "prepare simpledr
 [ "$(cat "$S/module/simpledrm/parameters/usable_height")" = 1680 ] || fail "no rebind"
 echo "$out" | grep -q "display: 2400 -> 1680 rows" || fail "rebind message"
 
-# 5. No display card at all.
+# 5. Only the GPU exists at startup; DRM registration and the device node arrive separately.
+S=$(mk_sys native 2560)
+mv "$S/class/drm/card1" "$S/late-card"
+rm "$T/dev/dri/card1"
+out=$(run "$S" "$M/denniz-ui-prepare" "$T/c2400" 2>&1) || fail "late DRM: $out"
+[ "$(cat "$T/dev/polls")" = '..' ] || fail "did not wait for both DRM registration and device node"
+
+# 6. No display card at all: exactly 30 one-second retries, then return to the console.
 S=$T/empty/sys; mkdir -p "$S/class/drm"
-run "$S" "$M/denniz-ui-prepare" "$T/c1680" >/dev/null 2>&1 && fail "prepare without card succeeded"
+: > "$T/dev/polls"
+out=$(run "$S" "$M/denniz-ui-prepare" "$T/c1680" 2>&1) && fail "prepare without card succeeded"
+echo "$out" | grep -q "no display card .* after 30 s" || fail "wrong timeout error: $out"
+[ "$(wc -c < "$T/dev/polls")" -eq 30 ] || fail "wrong retry count"
 
 for f in "$M"/denniz-*; do case "$f" in *.service|*.conf|*.c) ;; *) sh -n "$f" || fail "syntax $f" ;; esac; done
-echo "PASS: 5 cases"
+echo "PASS: 6 cases"
