@@ -55,3 +55,11 @@ A test kernel with the same release string (`7.3.3-oneplus-denniz`) installs its
 - There is no `userdata` backup and no verified way back to stock Android.
 - `backup-from-twrp/recovery.img` (TWRP 3.7.0_11-0 from this phone) could be flashed to `recovery` as a rescue, but it replaces Linux there.
 - If LK hangs in fastboot, the hardware watchdog has returned the phone to `recovery` before (see the archive's `FASTBOOT-HANDOFF.md`).
+
+## Touch height after the native-display tests
+
+For the native display, `/etc/denniz/mobile.conf` has `USABLE_HEIGHT=2400` (backup with the old 1680: `/etc/denniz/mobile.conf.r9-backup`). On the known-good kernel (simpledrm) Phosh then uses all 2400 rows too. To go back: `sudo cp -p /etc/denniz/mobile.conf.r9-backup /etc/denniz/mobile.conf`, then reload touch on the next boot (or `sudo denniz-touch load` after unloading). Touch is enabled at boot (`/var/lib/denniz/touch-enabled`); `sudo denniz-touch disable` stops that. The mobile package is r9; reinstall the saved r8 APK only if the launcher itself must go back.
+
+## Gap: no data backup
+
+The saved `userdata-oneplus-denniz.img` is the image that was flashed, not a backup of the phone's current data. Back up `userdata` off the device before any step that could need Case 2.

@@ -1,6 +1,6 @@
 # Phosh on the native display: procedure
 
-Prepared 2026-12-31, offline. Nothing here has run on the phone yet. Every phone step needs the owner's approval for that exact step, and the owner must be with the phone throughout.
+Prepared 2026-12-31, offline; run the same day (results at the end). Every phone step needs the owner's approval for that exact step, and the owner must be with the phone throughout.
 
 ## What changes
 
