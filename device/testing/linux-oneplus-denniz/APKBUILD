@@ -1,9 +1,9 @@
-# R20 bring-up package. The kernel source tag includes the denniz config.
+# Display release candidate 1 (native mediatek_v2 display). The kernel source tag includes the denniz config.
 maintainer=""
 _flavor="oneplus-denniz"
 pkgname=linux-$_flavor
 pkgver=7.3.3
-pkgrel=24
+pkgrel=25
 pkgdesc="MT6893 kernel for OnePlus Nord 2 5G"
 url="https://github.com/nevasaris/linux-denniz"
 arch="aarch64"
@@ -11,7 +11,7 @@ license="GPL-2.0-only"
 options="!strip !check !tracedeps pmb:cross-native pmb:kconfigcheck-nftables"
 makedepends="bash bison flex openssl-dev perl python3"
 
-_tag=denniz-r20
+_tag=denniz-display-rc1
 source="
 	linux-$_tag.tar.gz::https://codeload.github.com/nevasaris/linux-denniz/tar.gz/refs/tags/$_tag
 	denniz_fastboot_handoff.c
@@ -49,7 +49,7 @@ package() {
 }
 
 sha512sums="
-5a349107bd4730ce45bbe351526944ad31b03ff1d2f3c0178dbb7fa69ac62717124eb0b6d11af2ef1d51bc4ed01f398472929a5f9173ff1000f530e8f6490dd0  linux-denniz-r20.tar.gz
+287298f329455690a8f1caae44c22c361f5d3668dd355e3f3934236aaea99e47bc99d9ef20c3078db261689acdc26e597f0a027b81a5a4292db6c5479c7c8142  linux-denniz-display-rc1.tar.gz
 136f47472f95c78647329684dd60e4ac4a79766576b76c9f2b532b52ccd7b5d6c5396ddca9e98b7b9cced0f9106fd8f2634eb3d46cfd28d38f749e419c689ded  denniz_fastboot_handoff.c
 1d50b98ac8b28fb3ede855f9a8e52537dab3ad93db14754c02d9014028b9e32f60b5d3ef2d59bba10b6b5c283fb59a9ad32e4e14ebe13a4f41f0a47d7e377bb6  denniz-handoff.Kbuild
 "
