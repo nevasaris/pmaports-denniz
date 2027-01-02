@@ -1,8 +1,8 @@
-# r26 display IOMMU release for Linux in recovery (draft)
+# r26 display IOMMU release for Linux in recovery
 
-Status 2027-01-02: **prepared offline, rc1 phone-tested, not published, not installed.** The kernel behaviour passed its phone test as test build D2b (`7.3.3-denniz-iommu-d2b`, two supervised boots, 14 minutes of Phosh use), and the reviewed release candidate rc1 (`recovery-rc1.img`, release `7.3.3-denniz-iommu-rc1`, branch `denniz-7.3-iommu-rc1` tip `801fc143d4b4`) passed its phone test on 2027-01-02 (one supervised boot, 33 s to USB SSH; display IOMMU bound, `MMU_EN` read-back `0x1825`/`0x48` matching the request, one IOMMU group with the five display devices, touch probe PASS, Phosh on card1 native 2400 rows, 0 swiotlb, 0 IOMMU faults, 0 Oops after use, SoC peak 46.9 °C; see [IOMMU-TEST.md](IOMMU-TEST.md)). rc1 was tested with its separate test release string; r26 is that kernel built as the normal package with release `7.3.3-oneplus-denniz`, so r26 itself needs its own supervised install test. Like r25, it runs from `recovery`, not `boot`. Every publish, install, flash and reboot step below needs the owner's approval for that step.
+Status 2027-01-02 (final): **published and installed as r26, the current baseline.** The kernel behaviour passed its phone test as test build D2b (`7.3.3-denniz-iommu-d2b`, two supervised boots, 14 minutes of Phosh use), and the reviewed release candidate rc1 (`recovery-rc1.img`, release `7.3.3-denniz-iommu-rc1`, branch `denniz-7.3-iommu-rc1` tip `801fc143d4b4`) passed its phone test on 2027-01-02 (one supervised boot, 33 s to USB SSH; display IOMMU bound, `MMU_EN` read-back `0x1825`/`0x48` matching the request, one IOMMU group with the five display devices, touch probe PASS, Phosh on card1 native 2400 rows, 0 swiotlb, 0 IOMMU faults, 0 Oops after use, SoC peak 46.9 °C; see [IOMMU-TEST.md](IOMMU-TEST.md)). The r26 recipe and docs were committed to the `github` fork at `80a6a4d46f`; the r26 APK was built, verified, installed and its `/boot/boot.img` (`1ff31042…`, release `7.3.3-oneplus-denniz`) flashed to `recovery` with owner approval. r26 boot passed: display IOMMU bound, 0 swiotlb, 0 IOMMU faults, 0 Oops after owner use; the owner reports it works. Like r25, it runs from `recovery`, not `boot`. Every publish, install, flash and reboot step needed the owner's approval for that step.
 
-What changes for the user: display buffers go through the MM IOMMU, so the `swiotlb buffer is full` messages are gone. Display, touch, Phosh and the rest behave as on r25. Everything r25 lacks is still missing (suspend, CPU frequency scaling, modem, cameras).
+What changes for the user: display buffers go through the MM IOMMU, so the `swiotlb buffer is full` messages are gone. Display, touch, Phosh and the rest behave as on r25. Everything r25 lacks is still missing (suspend, CPU frequency scaling, modem, cameras, video decode).
 
 ## Pins
 
@@ -53,14 +53,16 @@ Built in `~/nord/denniz-iommu-rc1-build/` (copy of the D2b `make.sh`, own `out/`
 - The package build keeps `DRM_MSM=m` (the r25 setting); that only adds the unused Qualcomm driver modules, as in r25.
 - After the review fixes (2027-01-02): the four affected objects (`drivers/iommu/mtk_iommu.o`, `drivers/gpu/drm/mediatek/mediatek_v2/mtk_drm_drv.o`, `mtk_drm_ddp_comp.o`, `mtk_smi_stub.o`) were recompiled in the same sandbox with `make.sh`, with no errors and no new warnings in the changed lines. The full Image and package were not rebuilt after the review fixes; the full-build bullets above are from before them.
 
-## To publish (owner approval needed)
+## To publish (owner approval needed) — done 2027-01-02
+
+All four steps below were completed on 2027-01-02. Historical procedure:
 
 1. Astra (`gpt-6.3-astra`) review of `git diff denniz-display-rc1 denniz-7.3-iommu-rc1` and the 15 commit messages: done.
 2. Create tag `denniz-iommu-rc1` on `801fc143d4b4` and push branch and tag to `github.com/nevasaris/linux-denniz` (`origin` in `linux`): done 2027-01-02.
 3. Fill the checksum: in `device/testing/linux-oneplus-denniz/`, run `pmbootstrap checksum linux-oneplus-denniz` and check that only the tarball line changed. Check the tarball's tree: unpack it and diff against the branch (expect no difference).
 4. Commit the APKBUILD and this file on `oneplus-denniz` (say AI-assisted) and push to the fork (`github`), never to Nura.
 
-The recipe change is in the working tree now: `pkgrel=26`, `_tag=denniz-iommu-rc1`, and a `TODO` in place of the tarball checksum. It cannot build until step 3.
+The recipe change (`pkgrel=26`, `_tag=denniz-iommu-rc1`, tarball checksum filled) is committed on the `github` fork at `80a6a4d46f`.
 
 ## Phone-test image (built offline 2027-01-02, phone test PASSED 2027-01-02)
 
@@ -76,7 +78,7 @@ Package: `~/nord/denniz-iommu-build/pkg/rc1/`
 
 Offline checks passed (`~/nord/denniz-iommu-build/results/rc1-verify.txt`): `check-image.sh` passes (mkbootimg args, LK DTB and recovery DTBO byte-identical to r25 and D2b; ramdisk prefix is the original r25/r10 ramdisk); `verify-recovery-image.py` PASS; embedded board DTB equals `ref/chopin-board-d2.dtb` (`a553785b…`) byte-for-byte and occurs once in the Image; release string is `7.3.3-denniz-iommu-rc1`; 1,592 `.ko` files all under `usr/lib/modules/7.3.3-denniz-iommu-rc1/` with rc1 vermagic, and `denniz_fastboot_handoff` is in `modules.dep`; the ramdisk segment has the same entries as D2b modulo the release path and no `lib`/`usr`/`usr/lib` entries. Image size matches D2b (40,357,888 bytes).
 
-Status 2027-01-02: **built offline, phone-tested (PASSED, see [IOMMU-TEST.md](IOMMU-TEST.md)), branch and tag pushed to the kernel fork; not published as a package, no r26 package install or flash yet.** The r26 package build and release-string notes elsewhere in this file are unchanged.
+Status 2027-01-02: **built, installed and phone-tested as the published r26 baseline (PASSED, see [IOMMU-TEST.md](IOMMU-TEST.md)).** Branch and tag were pushed to the kernel fork; the recipe and docs are on the `github` fork at `80a6a4d46f`. The r26 package build and release-string notes elsewhere in this file are unchanged.
 
 ## Build, install and test
 
@@ -87,7 +89,7 @@ Host, no approval needed:
 
 Phone, each step with approval:
 
-1. Confirm the current state (`uname -r`, `/boot/boot.img` checksum, `USABLE_HEIGHT=2400`). The phone currently runs D2b from `recovery`, so r26's modules go into `7.3.3-oneplus-denniz`, the same directory as r25's.
+1. Confirm the current state (`uname -r`, `/boot/boot.img` checksum, `USABLE_HEIGHT=2400`). This procedure was written while the phone ran D2b from `recovery`; r26's modules go into `7.3.3-oneplus-denniz`, the same directory as r25's.
 2. Install the r26 APK (`apk add`), which regenerates `/boot/boot.img` as for r25. Copy it to the host, run `verify-recovery-image.py` on it, and record its SHA-256.
 3. `fastboot flash recovery <r26 boot.img>`, then `fastboot reboot recovery`. **Never plain-reboot into `boot`**: it holds Magisk stock Android.
 4. Pass, as for D2b: `mtk-iommu` on `1411a000`, one IOMMU group with OVL0, OVL0_2L, RDMA0, WDMA0 and POSTMASK0; `MMU_EN` read-back `0x1825`/`0x48`; `mediatek-drm: 5 display devices in one IOMMU domain, LK framebuffer identity-mapped`; Phosh, touch, brightness and screen off/on work; after 10+ minutes of use 0 `swiotlb` lines, 0 IOMMU faults, 0 Oops; SoC under the guard limits. Supervise the test.

@@ -2,7 +2,7 @@
 
 Status 2027-01-02: **prepared and published as a package recipe; test image phone-tested (PASSED); r27 APK not built or installed yet.** The fix was tested on the phone as test image `7.3.3-denniz-simd1` (`recovery-simd1.img`, branch `denniz-7.3-simd-fix` tip `72761da06e61`). r27 is that kernel built as the normal package with release `7.3.3-oneplus-denniz`, so r27 itself needs its own supervised install test. Like r25 and r26, it runs from `recovery`, not `boot`. Every install, flash and reboot step needs the owner's approval for that step.
 
-What changes for the user: the display vblank hard IRQ no longer clobbers userspace SIMD registers, so the intermittent `systemd --user` crashes (`strextendv_with_separator`) are gone. Display, display IOMMU, touch, Phosh and the rest behave as on r26. Everything r25 lacks is still missing (suspend, CPU frequency scaling, modem, cameras). See [SIMD-CLOBBER.md](SIMD-CLOBBER.md) for cause, evidence and phone test.
+What changes for the user: the display vblank hard IRQ no longer clobbers userspace SIMD registers, so the intermittent `systemd --user` crashes (`strextendv_with_separator`) are gone. Display, display IOMMU, touch, Phosh and the rest behave as on r26. Everything r25 lacks is still missing (suspend, CPU frequency scaling, modem, cameras, video decode). See [SIMD-CLOBBER.md](SIMD-CLOBBER.md) for cause, evidence and phone test.
 
 ## Pins
 

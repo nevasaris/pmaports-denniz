@@ -7,7 +7,7 @@ Prepared 2027-01-01; phone test started 2027-01-02. **D2b passed its supervised 
 - **A (`7.3.3-denniz-iommu-a`, `62606c67…`) failed:** flashed, then bootlooped with no console and no USB; rolled back to `recovery-r25-r10.img`, phone works on r25.
 - **A0 (`7.3.3-denniz-iommu`, `349ce217` rebuilt with `DRM_MSM=n`):** booted. Build/repack is fine.
 - **C (`7.3.3-denniz-iommu-c`, `55bb6048…`):** the five stage-A code commits without the new device tree (`t-conly`, on top of `349ce217`) **booted** to USB SSH in about 24 s on 2027-01-02. `uname -r` = `7.3.3-denniz-iommu-c`; iommu_groups = 0; swiotlb messages = 0; display in bypass as on r25; mainline `mtk-smi`/`mtk-iommu` drivers bound no device (no DT nodes). Dmesg: `~/nord/denniz-iommu-build/results/c-dmesg.txt`. Conclusion: the stage-A C-only code commits are not the bootloop cause; the new DT (`b1fb9d29`) is the culprit. Note: `denniz_fastboot_handoff.ko` was not listed in `modules.dep` in the C tarball (copied after `modules_install`), so it had to be `insmod`ed by hand to reach fastboot; `tools/mkvariant.sh` now runs `depmod` for later variants.
-- **Current phone state (2027-01-02, later): D2b test kernel running from `recovery`, owner supervising.** The `boot` partition holds Magisk-patched stock Android: never plain-reboot; use reboot-to-bootloader, then `fastboot reboot recovery`. Rollback image: `recovery-r25-r10.img` (`1d7a0a13…`). Any further phone write or reboot needs separate owner approval.
+- **Phone state at the D2b test (2027-01-02, historical): D2b test kernel running from `recovery`, owner supervising.** Current state is in AGENTS.md; the published baseline is r26 and the phone now runs the SIMD test image. The `boot` partition holds Magisk-patched stock Android: never plain-reboot; use reboot-to-bootloader, then `fastboot reboot recovery`. Rollback image: `recovery-r25-r10.img` (`1d7a0a13…`). Any further phone write or reboot needs separate owner approval.
 - **D1 (offline only, not flashed):** `t-d1` on top of `t-conly`: the new DT's core nodes only (DISP power domain, mainline SMI common/larb0/larb1, MM IOMMU, old misplaced SMI nodes deleted, vendor M4U nodes disabled), **without** the per-display `power-domains`/`/delete-property/ mediatek,larb` edits and without the `dispsys_config` deletes. Kernel release `7.3.3-denniz-iommu-d`. Packaged at `~/nord/denniz-iommu-build/pkg/d1/`:
   - `recovery-d1.img` SHA-256 `32f88f0f67fdace52a5e2b8c5bc09c8db274eca10cc9965299e573e481e3531a`
   - `modules-7.3.3-denniz-iommu-d.tar.gz` SHA-256 `3fb5150ec53deff145a74ed7e68e50ad7d6a65f7619191dcbe72eb8b16fe3ba8`
@@ -74,7 +74,7 @@ After 14 min of Phosh use (apps, scrolling, brightness, 3 screen off/on cycles, 
 Side findings from the test sessions:
 
 - The restored r25/r10 `userdata` had `USABLE_HEIGHT=1680`. Set to 2400 on the phone; backup at `/etc/denniz/mobile.conf.bak-1680`.
-- `denniz-ui` and `denniz-touch` were not enabled after the restore, and there was no saved Wi-Fi.
+- `denniz-ui` and `denniz-touch` were not enabled after the restore, and there was no saved Wi-Fi. Since then `denniz-ui` is enabled and mobile r11 auto-starts touch at boot.
 - Boot 1: the `systemd-backlight` unit failed; boot 2: OK.
 - `denniz-ui stop` hits a SIGTERM timeout (known).
 
@@ -93,7 +93,7 @@ Side findings from the test sessions:
 ### Next
 
 - Release candidate `rc1` passed its phone test on 2027-01-02 (`recovery-rc1.img`, branch `denniz-7.3-iommu-rc1` tip `801fc143d4b4`; see below and `RELEASE-IOMMU-RC1.md`).
-- Publishing needs owner approval: tag `denniz-iommu-rc1` and push branch and tag, then checksum/APKBUILD commit on the fork.
+- Published 2027-01-02: tag `denniz-iommu-rc1` pushed, checksum/APKBUILD committed to the `github` fork at `80a6a4d46f`, r26 APK built, installed and tested; see RELEASE-IOMMU-RC1.md.
 
 ## rc1 test image (phone test passed 2027-01-02)
 
@@ -118,7 +118,7 @@ Supervised by the owner, one boot of `recovery-rc1.img` (`77200eee…`, release 
 - Log line: `5 display devices in one IOMMU domain, LK framebuffer identity-mapped`.
 - Touch probe PASS (FT3518); Phosh on card1, native 2400 rows, GPU renderer.
 - The owner used the phone (screen off/on once) and reports everything OK. After use: 0 `swiotlb` lines, 0 IOMMU faults, 0 Oops, `phoc`/`phosh` not restarted, backlight unit active.
-- Notes: SoC peaked at 46.9 °C during use (guard limit 60 °C). The known `systemd --user` SIGSEGV in `strextendv_with_separator` repeated (new core dump `215da28f…`, not kernel related, tracked as an open low-priority item). Deferred probe timeout lines for the 5 display engines remain, as in D2b.
+- Notes: SoC peaked at 46.9 °C during use (guard limit 60 °C). The `systemd --user` crash in `strextendv_with_separator` repeated (new core dump `215da28f…`); later root-caused to the display IRQ clobbering userspace SIMD and fixed in the `7.3.3-denniz-simd1` test image (r27 recipe pending; see SIMD-CLOBBER.md). Deferred probe timeout lines for the 5 display engines remain, as in D2b.
 - rc1 was phone-tested with its distinct test release string (`7.3.3-denniz-iommu-rc1`); the published r26 package will use `7.3.3-oneplus-denniz` and needs its own supervised install test.
 
 Rollback remains `recovery-r25-r10.img` (`1d7a0a13…`) or `recovery-d2b.img` (`f4ec7137…`), whose module directories are untouched.
@@ -127,7 +127,7 @@ Every phone write, reboot and package install below needs the owner's explicit a
 
 ## Before starting
 
-The phone was returned to Linux r25/r10 and verified live by USB SSH on 2027-01-02 (`7.3.3-oneplus-denniz`). That install is the baseline and rollback target. Confirm display, touch and Phosh before any separately approved D2 test; live verification above covered kernel/SSH, not those checks.
+At the start of the D2 test the phone had been returned to Linux r25/r10 and verified live by USB SSH on 2027-01-02 (`7.3.3-oneplus-denniz`); that install was the rollback target for the D2/D2b/rc1 tests. The current baseline is r26; see AGENTS.md and ROLLBACK.md for current state. Confirm display, touch and Phosh before any separately approved test; the return-to-Linux live verification covered kernel/SSH, not those checks.
 
 Rollback image: `~/nord/denniz-known-good/2027-01-01/recovery-r25-r10.img`, SHA-256 `1d7a0a13808d922a7ad2e9d81ad0eca2c2f5f05e995c00396ddabed55c9cf6f2`. It pairs only with `userdata-r25-r10.img` (the command line pins filesystem UUIDs). The test images below reuse its ramdisk and command line, so they pair with the same `userdata`.
 
