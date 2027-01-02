@@ -1,11 +1,11 @@
-# Display IOMMU release candidate 1 (display DMA through the MM IOMMU, on top of
-# denniz-display-rc1). The kernel source tag includes the denniz config.
-# DRAFT: tag denniz-iommu-rc1 is not published yet; see denniz-docs/RELEASE-IOMMU-RC1.md.
+# r27: display vblank IRQ no longer clobbers userspace SIMD registers, on top of
+# denniz-iommu-rc1. The kernel source tag includes the denniz config.
+# See denniz-docs/RELEASE-SIMD-RC1.md.
 maintainer=""
 _flavor="oneplus-denniz"
 pkgname=linux-$_flavor
 pkgver=7.3.3
-pkgrel=26
+pkgrel=27
 pkgdesc="MT6893 kernel for OnePlus Nord 2 5G"
 url="https://github.com/nevasaris/linux-denniz"
 arch="aarch64"
@@ -13,7 +13,7 @@ license="GPL-2.0-only"
 options="!strip !check !tracedeps pmb:cross-native pmb:kconfigcheck-nftables"
 makedepends="bash bison flex openssl-dev perl python3"
 
-_tag=denniz-iommu-rc1
+_tag=denniz-simd-rc1
 source="
 	linux-$_tag.tar.gz::https://codeload.github.com/nevasaris/linux-denniz/tar.gz/refs/tags/$_tag
 	denniz_fastboot_handoff.c
@@ -51,7 +51,7 @@ package() {
 }
 
 sha512sums="
-67e0b037aa85ca0bea164d8890ab74791b544944ef8b7018ccf791aa86e37c072d0f16d6052a81ed06bf9167b9b9e5fea04e041a340fe6ca85391918b5568b11  linux-denniz-iommu-rc1.tar.gz
+6849ac4432fe9c4f4d73ebca98176f364ecb5c0ed97eed7c336221cd2d5ca27d251198244523723e2a82018045f8997317c8a00978a8ee48225839cd08934645  linux-denniz-simd-rc1.tar.gz
 136f47472f95c78647329684dd60e4ac4a79766576b76c9f2b532b52ccd7b5d6c5396ddca9e98b7b9cced0f9106fd8f2634eb3d46cfd28d38f749e419c689ded  denniz_fastboot_handoff.c
 1d50b98ac8b28fb3ede855f9a8e52537dab3ad93db14754c02d9014028b9e32f60b5d3ef2d59bba10b6b5c283fb59a9ad32e4e14ebe13a4f41f0a47d7e377bb6  denniz-handoff.Kbuild
 "
