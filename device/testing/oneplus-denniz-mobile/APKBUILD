@@ -2,7 +2,7 @@
 maintainer=""
 pkgname=oneplus-denniz-mobile
 pkgver=0.1
-pkgrel=10
+pkgrel=11
 pkgdesc="Phosh on the usable part of the OnePlus Nord 2 5G panel, with supervised first tests"
 url="https://postmarketos.org"
 arch="aarch64"
@@ -114,7 +114,7 @@ package() {
 
 sha512sums="
 2e9e49a6f635aa7b1c5970d6c3d3e4112321fd72c6b0db4a5a03869016ce35afd5f6748d10b56e9c83371816a70a2d7226bde4045535851be48e6a7f83b690f4  denniz-ui
-06438307883c8b74b83db7066628cc1f6c61596da656f2bd23cd922fc4e5ba5177bd1fd96ec052b83c7c189b0b2e6521e377a7d79bdfd617e4d001776d19c593  denniz-touch
+f9f0b12b79c48a628d5196f7cc86616d4d4e1493d8e7c9a8d26dd9092c4049bb06c1d3dc21be5ab9b10cfd25ff63bd3c7ea2bc8709a96214001c0f5728666ac6  denniz-touch
 5883543a459c8fc2175667451929f5b1412d7a5209af1fc6e782f861d9a551bd22bea5415b61503e277c9b504c780757912fb20b442098f4d71b5734d150cb59  denniz-gpu
 dee3fa02e864ef0d247c14bc12470a44bfd1787db94ed054f9e5c764f5f3dbe438fb1d0aea6cca5765232edd3af3fd048c9ee1f0fee5fb86abe12a2bc866d352  denniz-usb
 7cab93015703299bf922ee76e1df33b448c688eb485dbfa7ec15512b8bb69b3069366a60866a1700b28bbb8ee25d52fbf7de8ec85bd2226d5de866aefa7b134c  denniz-guard

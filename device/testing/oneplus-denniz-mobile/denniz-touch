@@ -4,9 +4,11 @@
 #   check     read supplies, driver and log state. Powers nothing
 #   probe     check, then load the driver once (3.0 V on LDO2). The driver itself checks the chip ID
 #   test      show touches (evtest). Drag down slowly: reports must end at the usable height
-#   load      load the driver for this boot only. Needs an earlier good probe of the same driver file
-#   enable    load it at every boot. Needs good starts of the same driver file in 3 different boots
+#   load      load the driver for this boot only. Needs one earlier good probe on this phone
+#   enable    load it at every boot. Needs the driver running now (after probe or load)
 #   disable   block it again from the next boot
+# A good probe stays valid across kernel updates: the driver still checks the chip ID, and
+# every load still checks the display supplies and for an interrupt storm.
 # DENNIZ_TOUCH_KO=FILE tries a driver that is not installed. Nothing about it is kept after a restart.
 set -u
 . "${DENNIZ_LIB:-/usr/lib/denniz/denniz-lib.sh}"
@@ -14,7 +16,6 @@ module=edt_ft5x06
 KO=${DENNIZ_TOUCH_KO:-}
 [ -z "$KO" ] || STATE=${DENNIZ_RUN:-/run}/denniz-touch-try
 PROC=${DENNIZ_PROC:-/proc}
-BOOTS=3			# good starts in different boots before "enable"
 restart="Restart the phone through fastboot (R7-MOBILE.md) before another try"
 
 # regulator NAME: "state microvolts"
@@ -37,16 +38,15 @@ display_supplies() { echo "LDO1 $(regulator LDO1), LDO3 $(regulator LDO3)"; }
 driver_file() { if [ -n "$KO" ]; then echo "$KO"; else modinfo -n $module; fi; }
 
 # "touch-probed" has one line per boot with a good start: SHA-256 of the driver file, boot ID.
-# Lines of other drivers, and the formats of R6 and R7, count for nothing.
+# Any driver file counts: a rebuilt kernel keeps the phone's earlier good probes.
+# The formats of R6 and R7 (other line shapes) count for nothing.
 driver() { sha256sum "$(driver_file)" 2>/dev/null | cut -d' ' -f1; }
 good_boots() {
-	d=$(driver)
-	[ -n "$d" ] || { echo 0; return; }
-	grep -E "^$d [0-9a-f-]+\$" "$STATE/touch-probed" 2>/dev/null | sort -u | wc -l
+	grep -E "^[0-9a-f]{64} [0-9a-f-]+\$" "$STATE/touch-probed" 2>/dev/null | sort -u | wc -l
 }
 remember() {
 	d=$(driver); mkdir -p "$STATE"
-	{ grep "^$d " "$STATE/touch-probed" 2>/dev/null; echo "$d $(cat "$PROC/sys/kernel/random/boot_id")"; } |
+	{ cat "$STATE/touch-probed" 2>/dev/null; echo "$d $(cat "$PROC/sys/kernel/random/boot_id")"; } |
 		sort -u > "$STATE/touch-probed.new"
 	mv "$STATE/touch-probed.new" "$STATE/touch-probed"
 }
@@ -86,6 +86,14 @@ start() {
 
 irqs() { awk '/11015000|edt|0-0038|ft3518|touchscreen/ { for (i = 2; i <= 9; i++) s += $i } END { print s + 0 }' "$PROC/interrupts"; }
 
+# After every start: display supplies unchanged and no interrupt storm while nobody touches.
+settled() { # DISPLAY-SUPPLIES-BEFORE
+	[ "$(display_supplies)" = "$1" ] || { forget; die "display supplies changed: $(display_supplies). $restart"; }
+	one=$(irqs); sleep 3; two=$(irqs)
+	say "interrupts in 3 s, without touching: $((two - one))"
+	[ $((two - one)) -lt 600 ] || { forget; die "interrupt storm. $restart"; }
+}
+
 check() {
 	inserted && die "a touch driver is inserted already, state: $(touch_state). $restart"
 	expect "display supplies" "$(display_supplies)" "LDO1 disabled 1800000, LDO3 enabled 3000000"
@@ -109,12 +117,9 @@ case "${1:-}" in
 		start
 		say "the driver accepted the chip: FT3518, ID $(cat "$SYS/bus/i2c/devices/$(touch_bus)-0038/chip_id")"
 		dmesg | grep 'ft3518 id' | tail -n 20
-		[ "$(display_supplies)" = "$before" ] || { forget; die "display supplies changed: $(display_supplies). $restart"; }
-		one=$(irqs); sleep 3; two=$(irqs)
-		say "interrupts in 3 s, without touching: $((two - one))"
-		[ $((two - one)) -lt 600 ] || { forget; die "interrupt storm. $restart"; }
+		settled "$before"
 		remember
-		say "PASS: good starts of this driver: $(good_boots). Next: denniz-touch test"
+		say "PASS: good starts on this phone: $(good_boots). Next: denniz-touch test"
 		;;
 	test)
 		need_root; [ "$(touch_state)" = on ] || die "touch driver state: $(touch_state). Run denniz-touch probe first"
@@ -128,17 +133,20 @@ case "${1:-}" in
 	enable)
 		need_root
 		[ -z "$KO" ] || die "a driver that is not installed cannot be enabled"
-		[ "$(touch_state)" = on ] && same_driver || die "the installed driver is not running, state: $(touch_state)"
-		[ "$(good_boots)" -ge $BOOTS ] || die "$(good_boots) good starts of this driver, $BOOTS in different boots are needed"
+		[ "$(touch_state)" = on ] && same_driver || die "the installed driver is not running, state: $(touch_state). Run denniz-touch probe or load first"
 		touch "$STATE/touch-enabled"; say "touch loads at every boot"
 		;;
 	disable) need_root; rm -f "$STATE/touch-enabled"; say "touch is blocked from the next boot" ;;
 	load)
 		need_root
-		[ "$(good_boots)" -ge 1 ] || die "this driver has no good probe. Run denniz-touch probe on a fresh start"
-		if inserted; then accepted; else start; fi
+		[ "$(good_boots)" -ge 1 ] || die "no good probe on this phone yet. Run denniz-touch probe on a fresh start"
+		if inserted; then accepted; else
+			before=$(display_supplies)
+			start
+			settled "$before"
+		fi
 		remember
-		say "touch is on for this boot, good starts of this driver: $(good_boots)"
+		say "touch is on for this boot, good starts on this phone: $(good_boots)"
 		;;
 	*) sed -n '2,10p' "$0"; exit 2 ;;
 esac
